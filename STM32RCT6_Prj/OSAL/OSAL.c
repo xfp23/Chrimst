@@ -1,0 +1,23 @@
+#include "OSAL.h"
+#include "UserApp.h"
+
+/**
+ * @brief 此处预留表组测驱动，注册全部的任务与事件
+ *
+ */
+void OSAL_Init(void)
+{
+  MicroOS_Init();
+
+  MicroOS_OSTimer_Create(OSAL_OSTIMER_SYSTICK, OSAL_OSTimer_SysTick, OS_MS_TICKS(1), true, NULL);
+
+  MicroOS_RegisterMessageEvent(OSAL_MSGEVENT_UARTRX, "MsgUartRx", OSAL_MsgEvent_UartRx, 5, 128);
+  MicroOS_RegisterMessageEvent(OSAL_MSGEVENT_UARTTXDONE, "MsgUartTxDone", OSAL_MsgEvent_UartTxDone, 5, 1);
+
+//  MicroOS_AddTask(OSAL_TASK_SYSRELAY, "SysRelay", OSAL_TASK_SysRelay, NULL, OS_MS_TICKS(1));
+  MicroOS_AddTask(OSAL_TASK_LIFE, "Life", OSAL_Task_Life, NULL, OS_MS_TICKS(500));
+	// MicroOS_AddTask(OSAL_TASK_BATSTA, "BatManger", OSAL_Task_BatSta, NULL, OS_MS_TICKS(1000));
+   MicroOS_AddTask(OSAL_TASK_GUI, "GUIApp", OSAL_Task_Gui, NULL, OS_MS_TICKS(40));
+
+  MicroOS_OSTimer_Start(OSAL_OSTIMER_SYSTICK);
+}

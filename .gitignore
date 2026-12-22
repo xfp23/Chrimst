@@ -1,0 +1,117 @@
+
+# ==========================================
+# Keil MDK-ARM
+# ==========================================
+
+# Build output
+Objects/
+Listings/
+Output/
+*.axf
+*.elf
+*.hex
+*.bin
+*.map
+*.lst
+*.o
+*.obj
+*.d
+*.crf
+*.dep
+*.lnp
+*.htm
+*.sct.bak
+
+# Keil debug files
+*.uvguix.*
+*.uvgui.*
+*.uvoptx
+*.uvopt
+*.uvguix
+*.iex
+*.launch
+
+# Keil temporary files
+*.bak
+*.tmp
+*.orig
+*.old
+
+# ==========================================
+# ARM Compiler / GCC
+# ==========================================
+
+*.elf
+*.axf
+*.hex
+*.bin
+*.out
+*.a
+*.lib
+*.o
+*.d
+*.i
+*.icf
+*.__i
+
+# ==========================================
+# Debug / Trace
+# ==========================================
+
+*.log
+*.trace
+*.crash
+JLinkLog.txt
+JLinkSettings.ini
+
+# ==========================================
+# IDE
+# ==========================================
+
+.vscode/
+.idea/
+*.suo
+*.user
+*.userosscache
+*.sln.docstates
+
+# ==========================================
+# Windows
+# ==========================================
+
+Thumbs.db
+Desktop.ini
+$RECYCLE.BIN/
+
+# ==========================================
+# macOS
+# ==========================================
+
+.DS_Store
+.AppleDouble
+.LSOverride
+
+# ==========================================
+# Temporary files
+# ==========================================
+
+*.swp
+*.swo
+*~
+*.temp
+
+# ==========================================
+# Generated documentation
+# ==========================================
+
+# Uncomment if documentation output is generated
+# doc/build/
+# doc/html/
+
+# ==========================================
+# Project-specific
+# ==========================================
+
+# Local backup
+Backup/
+Temp/

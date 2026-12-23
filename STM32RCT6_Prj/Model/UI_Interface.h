@@ -46,11 +46,12 @@ typedef struct
     volatile uint8_t chime_enabled; /* 0=off, 1=on */
     uint8_t xmas_month, xmas_day; /* 1-based calendar date */
     UI_Alarm alarms[3];
+    uint8_t vaild;
 } UI_FlashParams;
 typedef struct
 {
     volatile uint8_t has_notification;
-    const unsigned char *notification_text;
+    unsigned char *notification_text;
     volatile uint8_t weekday; /* 1..7, Sunday=1 */
     const char *software_version;
     const char *hardware_version;

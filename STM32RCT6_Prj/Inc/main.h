@@ -38,7 +38,8 @@ extern "C" {
 
 /* Exported types ------------------------------------------------------------*/
 /* USER CODE BEGIN ET */
-
+#define SOFTERWARE_VERSION "V0.2"
+#define HARDWARE_VERSION "V0.3"
 /* USER CODE END ET */
 
 /* Exported constants --------------------------------------------------------*/
@@ -64,7 +65,6 @@ void Error_Handler(void);
 #define ENCODER_A_EXTI_IRQn EXTI2_IRQn
 #define ENCODER_S_Pin GPIO_PIN_3
 #define ENCODER_S_GPIO_Port GPIOC
-#define ENCODER_S_EXTI_IRQn EXTI3_IRQn
 #define SHOCK_Pin GPIO_PIN_0
 #define SHOCK_GPIO_Port GPIOA
 #define SHOCK_EXTI_IRQn EXTI0_IRQn

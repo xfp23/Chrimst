@@ -7,6 +7,7 @@
 #include "Bsp_flash.h"
 #include "Bsp_pwm.h"
 #include "Bsp_rtc.h"
+#include "Bsp_adc.h"
 
 #ifdef __cplusplus
 extern "C"

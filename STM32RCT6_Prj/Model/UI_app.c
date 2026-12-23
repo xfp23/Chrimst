@@ -1818,7 +1818,7 @@ static void HandleEvent(UI_Event e, uint32_t now)
 
 static void UpdateSubmenuTimeout(uint32_t now)
 {
-    if ((s_screen != SCR_CLOCK) && (s_screen != SCR_MENU) && (s_screen != SCR_RING) &&
+    if (/*(s_screen != SCR_CLOCK) && (s_screen != SCR_MENU) && (s_screen != SCR_RING)*/s_screen == SCR_MENU &&
         ((uint32_t)(now - s_last_activity) >= UI_SUBMENU_TIMEOUT_MS))
     {
         GoTo(SCR_CLOCK);

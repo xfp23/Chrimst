@@ -44,7 +44,7 @@ extern "C"
  *                         (区域由 boot 或另一个固件占位, 或在 IROM1 里把这段排除)
  * ==========================================================================*/
 #ifndef DFLASH_USE_ARRAY
-#define DFLASH_USE_ARRAY        (1)
+#define DFLASH_USE_ARRAY        (0)
 #endif
 #ifndef DFLASH_SIZE
 #define DFLASH_SIZE             (2u * 1024u)

@@ -22,7 +22,7 @@
 #include "stm32f1xx_it.h"
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
-#include "MgrGui.h"
+#include "UserApp.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -222,7 +222,11 @@ void RTC_IRQHandler(void)
 void EXTI0_IRQHandler(void)
 {
   /* USER CODE BEGIN EXTI0_IRQn 0 */
-
+//  if(UserApp.shock.cnt++ >= 0)
+//  {
+//    UserApp.shock.cnt = 0;
+    UserApp.shock.en = true;
+//  }
   /* USER CODE END EXTI0_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(SHOCK_Pin);
   /* USER CODE BEGIN EXTI0_IRQn 1 */
@@ -239,29 +243,13 @@ void EXTI2_IRQHandler(void)
 		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_A_Pin) != RESET)
 		{
 			// �жϻص�
+      MicroEncoder_SetUp(MgrEncoder_Enc0);
 		}
   /* USER CODE END EXTI2_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ENCODER_A_Pin);
   /* USER CODE BEGIN EXTI2_IRQn 1 */
 
   /* USER CODE END EXTI2_IRQn 1 */
-}
-
-/**
-  * @brief This function handles EXTI line3 interrupt.
-  */
-void EXTI3_IRQHandler(void)
-{
-  /* USER CODE BEGIN EXTI3_IRQn 0 */
-		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_S_Pin) != RESET)
-		{
-			// �жϻص�
-		}
-  /* USER CODE END EXTI3_IRQn 0 */
-  HAL_GPIO_EXTI_IRQHandler(ENCODER_S_Pin);
-  /* USER CODE BEGIN EXTI3_IRQn 1 */
-
-  /* USER CODE END EXTI3_IRQn 1 */
 }
 
 /**
@@ -301,6 +289,7 @@ void EXTI9_5_IRQHandler(void)
 		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_B_Pin) != RESET)
 		{
 			// �жϻص�
+      MicroEncoder_SetDown(MgrEncoder_Enc0);
 		}
   /* USER CODE END EXTI9_5_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ENCODER_B_Pin);

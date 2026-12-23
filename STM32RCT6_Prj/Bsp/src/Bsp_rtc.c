@@ -9,6 +9,7 @@ typedef struct
 {
     uint8_t  enable;
     uint32_t sec;                       /* 当天第几秒 0~86399 */
+    uint8_t repeat;
 } Alarm_t;
 
 typedef struct
@@ -191,16 +192,26 @@ static void prv_Reschedule(void)
 static void prv_OnHwAlarm(uint8_t k)
 {
     uint32_t sec = s_hw[k].sec;
+    uint8_t  fire[BSP_RTC_ALARM_NUM];
+    uint8_t  i;
 
-    s_hw[k].valid = 0u;             /* 强制重新装载 (F1 也靠这里排下一天) */
+    /* 必须关掉硬件闹钟, 否则单次闹钟之后硬件可能仍在每天触发 */
+    port_ClearHwAlarm(k);
+    s_hw[k].valid = 0u;
 
-    for (uint8_t i = 0u; i < BSP_RTC_ALARM_NUM; i++)
+    /* 先记录本次要触发的闹钟, 并关闭单次闹钟 */
+    for (i = 0u; i < BSP_RTC_ALARM_NUM; i++)
     {
-        if (s_alarm[i].enable && s_alarm[i].sec == sec && s_cb)
-        {
-            s_cb(i);                /* 同一秒的多个软件闹钟全部触发 */
-        }
+        fire[i] = (uint8_t)(s_alarm[i].enable && s_alarm[i].sec == sec);
+        if (fire[i] && !s_alarm[i].repeat) s_alarm[i].enable = 0u;
     }
+
+    /* 再执行回调, 回调里可以安全地重新设置闹钟 */
+    for (i = 0u; i < BSP_RTC_ALARM_NUM; i++)
+    {
+        if (fire[i] && s_cb) s_cb(i);
+    }
+
     prv_Reschedule();
 }
 
@@ -260,12 +271,13 @@ int Bsp_Rtc_GetDate(uint8_t *year, uint8_t *month, uint8_t *day, uint8_t *week)
     return 0;
 }
 
-int Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second)
+int Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second, uint8_t repeat)
 {
     if (index >= BSP_RTC_ALARM_NUM) return -1;
     if (hour > 23u || minute > 59u || second > 59u) return -2;
 
     s_alarm[index].sec    = (uint32_t)hour * 3600u + (uint32_t)minute * 60u + second;
+    s_alarm[index].repeat = (repeat != 0u) ? 1u : 0u;
     s_alarm[index].enable = 1u;
     prv_Reschedule();
     return 0;

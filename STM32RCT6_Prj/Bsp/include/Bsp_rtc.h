@@ -45,7 +45,7 @@ extern int Bsp_Rtc_GetDate(uint8_t *year, uint8_t *month, uint8_t *day, uint8_t 
 extern int Bsp_Rtc_GetTime(uint8_t *hour, uint8_t *minute, uint8_t *second);
 
 /* 多闹钟 (只有时分秒, 每天重复) */
-extern int  Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second);
+extern int Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second, uint8_t repeat);
 extern int  Bsp_Rtc_ClearAlarm(uint8_t index);
 extern void Bsp_Rtc_RegisterAlarmCb(Bsp_Rtc_AlarmCb_t cb);
 

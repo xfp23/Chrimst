@@ -3,7 +3,7 @@
 
 #if BSP_ADC_ENABLE
 
-static volatile uint16_t s_adc[BSP_ADC_INSTANCE_NUM][BSP_ADC_CHANNEL_NUM];
+uint16_t s_adc[BSP_ADC_INSTANCE_NUM][BSP_ADC_CHANNEL_NUM];
 const uint8_t ch_num[BSP_ADC_INSTANCE_NUM] = {2};
 
 /* 指针本身是 const, 指向的 handle 可改 */

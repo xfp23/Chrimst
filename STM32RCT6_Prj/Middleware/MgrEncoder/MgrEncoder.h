@@ -8,7 +8,7 @@ extern "C"
 {
 #endif
 
-extern MicroEncoder_Handle_t Encoder;
+extern MicroEncoder_Handle_t MgrEncoder_Enc0;
 
 extern void MgrEncoder_Init(void);
 

@@ -78,7 +78,7 @@ MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Obj_t *Obj, MicroBuzzer_Conf_t
 }
 #endif
 
-MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, uint32_t count)
+MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, int32_t count)
 {
     if (Handle == NULL || start_tick == 0 || count < MICROBUZZER_FOREVER)
     {

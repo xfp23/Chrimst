@@ -8,6 +8,8 @@
 #include "MgrBuzzer.h"
 #include "MgrEncoder.h"
 #include "MgrFilter.h"
+#include "MgrNtc.h"
+#include "MgrKey.h"
 
 #ifdef __cplusplus
 extern "C"

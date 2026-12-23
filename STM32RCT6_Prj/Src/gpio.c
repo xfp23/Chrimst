@@ -59,23 +59,23 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(GPIOB, OLED_DO_Pin|OLED_D1_Pin, GPIO_PIN_RESET);
 
-  /*Configure GPIO pins : ENCODER_A_Pin ENCODER_S_Pin */
-  GPIO_InitStruct.Pin = ENCODER_A_Pin|ENCODER_S_Pin;
+  /*Configure GPIO pin : ENCODER_A_Pin */
+  GPIO_InitStruct.Pin = ENCODER_A_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_FALLING;
   GPIO_InitStruct.Pull = GPIO_PULLUP;
+  HAL_GPIO_Init(ENCODER_A_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pins : ENCODER_S_Pin CHARGE_STANDBY_Pin */
+  GPIO_InitStruct.Pin = ENCODER_S_Pin|CHARGE_STANDBY_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
   HAL_GPIO_Init(GPIOC, &GPIO_InitStruct);
 
   /*Configure GPIO pin : SHOCK_Pin */
   GPIO_InitStruct.Pin = SHOCK_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING_FALLING;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Pull = GPIO_PULLUP;
   HAL_GPIO_Init(SHOCK_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pin : CHARGE_STANDBY_Pin */
-  GPIO_InitStruct.Pin = CHARGE_STANDBY_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  HAL_GPIO_Init(CHARGE_STANDBY_GPIO_Port, &GPIO_InitStruct);
 
   /*Configure GPIO pin : CHARGE_STA_Pin */
   GPIO_InitStruct.Pin = CHARGE_STA_Pin;
@@ -116,9 +116,6 @@ void MX_GPIO_Init(void)
 
   HAL_NVIC_SetPriority(EXTI2_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI2_IRQn);
-
-  HAL_NVIC_SetPriority(EXTI3_IRQn, 0, 0);
-  HAL_NVIC_EnableIRQ(EXTI3_IRQn);
 
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, 0, 0);
   HAL_NVIC_EnableIRQ(EXTI9_5_IRQn);

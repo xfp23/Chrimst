@@ -8,7 +8,7 @@ extern "C"
 {
 #endif
 
-extern MicroBuzzer_Handle_t Buzzer;
+extern MicroBuzzer_Handle_t MgrBuzzer_buz0;
 
 extern void MgrBuzzer_Init(void);
 

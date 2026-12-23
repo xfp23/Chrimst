@@ -1,7 +1,7 @@
 #include "MgrBuzzer.h"
 #include "Bsp.h"
 
-MicroBuzzer_Handle_t Buzzer = NULL;
+MicroBuzzer_Handle_t MgrBuzzer_buz0 = NULL;
 
 static void BuzOn(void *param)
 {
@@ -24,15 +24,15 @@ void MgrBuzzer_Init(void)
         .stop_param = NULL,
     };
 
-    MicroBuzzer_Init(&Buzzer, &buz_conf);
+    MicroBuzzer_Init(&MgrBuzzer_buz0, &buz_conf);
 }
 
 void MgrBuzzer_TickHandler(void)
 {
-    MicroBuzzer_TickHandler(Buzzer);
+    MicroBuzzer_TickHandler(MgrBuzzer_buz0);
 }
 
 void MgrBuzzer_TimerHandler(void)
 {
-    MicroBuzzer_TimerHandler(Buzzer);
+    MicroBuzzer_TimerHandler(MgrBuzzer_buz0);
 }

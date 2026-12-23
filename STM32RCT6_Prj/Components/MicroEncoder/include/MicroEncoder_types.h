@@ -24,12 +24,19 @@ typedef enum
     MICROENCODER_INVALID_PARAM,
 } MicroEncoder_Status_t;
 
+typedef enum
+{
+    MICROENCODER_DIR_UP = 0,
+    MICROENCODER_DIR_DOWN
+} MicroEncoder_Dir_t;
+
 typedef void (*MicroEncoder_Func_t)(void *param);
 
 typedef struct
 {
-    uint32_t debounce;     
+    uint32_t debounce;
     uint32_t timeout;
+    uint16_t switch_time;
     MicroEncoder_Func_t up_cb;
     MicroEncoder_Func_t down_cb;
     void *up_param;
@@ -48,6 +55,8 @@ typedef struct
     volatile uint32_t down_event;
     uint32_t up_done;
     uint32_t down_done;
+    volatile uint16_t lock_tick;     /* >0 表示方向已锁定 */
+    volatile MicroEncoder_Dir_t dir; /* 锁定的方向 */
 } MicroEncoder_Obj_t;
 
 typedef MicroEncoder_Obj_t *MicroEncoder_Handle_t;

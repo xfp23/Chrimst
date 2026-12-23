@@ -5,7 +5,7 @@
 #define UI_SCREEN_H          64U
 
 #define UI_BOOT_MS           2000U    /* 开机画面时长 */
-#define UI_FRAME_MS          50U      /* 最小帧间隔：限制刷新率，减轻 I2C/SPI 负担 */
+#define UI_FRAME_MS          40U      /* 最小帧间隔：限制刷新率，减轻 I2C/SPI 负担 */
 #define UI_SNOW_MS           5000U    /* 摇一摇雪花时长 */
 #define UI_SNOW_FLAKES       24U
 #define UI_TOAST_MS          1500U    /* 底部提示条时长 */

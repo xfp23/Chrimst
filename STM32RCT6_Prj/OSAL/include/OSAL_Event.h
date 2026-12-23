@@ -6,16 +6,20 @@ extern "C"
 {
 #endif
 
-enum {
+enum
+{
 	OSAL_EVENT_ADC,
 	OSAL_EVENT_SLEEP,
+	OSAL_EVENT_FLASH,
 };
 
 extern void OSAL_Event_Adc(void *param);
 
 extern void OSAL_Event_Sleep(void *param);
 
-#ifdef __cplusplus 
+extern void OSAL_Event_ChangeFlash(void *param);
+
+#ifdef __cplusplus
 }
 #endif
 

@@ -80,7 +80,7 @@ MicroBuzzer_SetAction(&buz_obj, 100, 200, 3);
 | 函数 | 说明 |
 |---|---|
 | `MicroBuzzer_Init` | 创建 / 初始化实例，初始化时会关闭蜂鸣器。 |
-| `MicroBuzzer_SetAction` | 启动一段模式：`start_tick`（响的时长，必须 > 0）、`stop_tick`（间隔，可为 0）、`count`（0 = 无限）。 |
+| `MicroBuzzer_SetAction` | 启动一段模式：`start_tick`（响的时长，必须 > 0）、`stop_tick`（间隔，可为 0）、`count`（0 = 无效）。 |
 | `MicroBuzzer_Stop` | 停止模式，并且一定会调用关闭回调。 |
 | `MicroBuzzer_IsBusy` | 模式运行中返回 `true`。 |
 | `MicroBuzzer_TickHandler` | 放在固定周期的定时器中断里，只做计数递减。 |

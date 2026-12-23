@@ -39,7 +39,7 @@ extern "C"
  *============================================================================*/
 
  /** OSTimer object pool size */
-#define MICROOS_OSTIMER_SIZE                      1U
+#define MICROOS_OSTIMER_SIZE                      2U
 
 /*==============================================================================
  * Task Module

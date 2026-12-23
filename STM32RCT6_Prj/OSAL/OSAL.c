@@ -10,14 +10,20 @@ void OSAL_Init(void)
   MicroOS_Init();
 
   MicroOS_OSTimer_Create(OSAL_OSTIMER_SYSTICK, OSAL_OSTimer_SysTick, OS_MS_TICKS(1), true, NULL);
+  MicroOS_OSTimer_Create(OSAL_OSTIMER_UITICK, OSAL_OSTimer_UiTick, OS_MS_TICKS(1), true, NULL);
+
+  MicroOS_RegisterEvent(OSAL_EVENT_ADC, "Cal Adc", OSAL_Event_Adc, &UserApp.sensor);
+  MicroOS_RegisterEvent(OSAL_EVENT_SLEEP, "Sleep", OSAL_Event_Sleep, NULL);
 
   MicroOS_RegisterMessageEvent(OSAL_MSGEVENT_UARTRX, "MsgUartRx", OSAL_MsgEvent_UartRx, 5, 128);
   MicroOS_RegisterMessageEvent(OSAL_MSGEVENT_UARTTXDONE, "MsgUartTxDone", OSAL_MsgEvent_UartTxDone, 5, 1);
 
-//  MicroOS_AddTask(OSAL_TASK_SYSRELAY, "SysRelay", OSAL_TASK_SysRelay, NULL, OS_MS_TICKS(1));
+  MicroOS_AddTask(OSAL_TASK_SYSRELAY, "SysRelay", OSAL_TASK_SysRelay, NULL, OS_MS_TICKS(1));
+  MicroOS_AddTask(OSAL_TASK_APP, "Application", OSAL_Task_UserApp, NULL, OS_MS_TICKS(40));
+  MicroOS_AddTask(OSAL_TASK_BATSTA,"BatSta",OSAL_Task_BatSta,NULL,OS_MS_TICKS(1000));
   MicroOS_AddTask(OSAL_TASK_LIFE, "Life", OSAL_Task_Life, NULL, OS_MS_TICKS(500));
-	// MicroOS_AddTask(OSAL_TASK_BATSTA, "BatManger", OSAL_Task_BatSta, NULL, OS_MS_TICKS(1000));
-   MicroOS_AddTask(OSAL_TASK_GUI, "GUIApp", OSAL_Task_Gui, NULL, OS_MS_TICKS(40));
+
 
   MicroOS_OSTimer_Start(OSAL_OSTIMER_SYSTICK);
+  MicroOS_OSTimer_Start(OSAL_OSTIMER_UITICK);
 }

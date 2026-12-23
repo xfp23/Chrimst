@@ -38,45 +38,52 @@ typedef struct
 } UI_Alarm;
 typedef struct
 {
+    volatile uint16_t screen_off_seconds; /* 0=always on; otherwise seconds */
+    volatile uint8_t key_beep_enabled; /* 0=off, 1=on */
+    volatile uint8_t shake_snow_enabled; /* 0=off, 1=on */
+    volatile uint8_t hour_24_mode; /* 0=12-hour, 1=24-hour */
+    volatile uint8_t temperature_on_clock; /* 0=off, 1=on */
+    volatile uint8_t chime_enabled; /* 0=off, 1=on */
+    uint8_t xmas_month, xmas_day; /* 1-based calendar date */
+    UI_Alarm alarms[3];
+} UI_FlashParams;
+typedef struct
+{
     volatile uint8_t has_notification;
     const unsigned char *notification_text;
     volatile uint8_t weekday; /* 1..7, Sunday=1 */
     const char *software_version;
     const char *hardware_version;
-    volatile uint8_t encoder_left, encoder_right; /* one-shot events */
+    volatile uint8_t encoder_left, encoder_right; /* one-shot events: left=down, right=up */
     volatile uint8_t middle_key;                  /* 0 none, 1 short, 2 long; one-shot event */
     volatile uint8_t vibration;
     volatile uint8_t rtc_hour, rtc_minute, rtc_second, rtc_day, rtc_month;
-    volatile uint16_t rtc_year;
+    volatile uint16_t rtc_year; /* full year, 2000..2099 */
     volatile uint8_t battery_charging, battery_full;
-    volatile float battery_voltage;
-    volatile uint8_t battery_percent;
-    volatile float ntc_temperature;
+    volatile float battery_voltage; /* volts */
+    volatile uint8_t battery_percent; /* 0..100 */
+    volatile float ntc_temperature; /* Celsius */
     volatile uint8_t alarm_triggered, alarm_id; /* id 1..3 */
 } UI_Input;
 typedef struct
 {
-    volatile uint8_t settings_changed;
+    volatile uint8_t settings_changed; /* UI_FlashParams must be persisted */
     volatile uint8_t alarms_changed;
-    volatile uint8_t alarm_id;
-    UI_Alarm alarms[3];
+    volatile uint8_t alarm_id; /* changed alarm id, 1..3 */
     volatile uint8_t rtc_changed;
-    volatile uint8_t rtc_hour, rtc_minute, rtc_second, rtc_day, rtc_month, rtc_year;
-    volatile uint16_t screen_off_seconds;
+    volatile uint8_t rtc_hour, rtc_minute, rtc_second, rtc_day, rtc_month;
+    volatile uint8_t rtc_year; /* year offset from 2000, 0..99 */
     volatile uint8_t factory_reset;
     volatile UI_BuzzerMode buzzer;
 } UI_Output;
 
 extern UI_Input UI_In;
 extern UI_Output UI_Out;
+extern UI_FlashParams UI_Flash;
 extern volatile uint32_t UI_TickMs;
 extern volatile uint8_t UI_App_DebugStage;
 extern volatile uint8_t UI_App_DebugEvent;
 extern volatile uint8_t UI_App_DebugAlarm;
-/* Settings shared with the host. Host loads these from Flash before UI_App_Init. */
-extern volatile uint16_t UI_ScreenOffSeconds;
-extern volatile uint8_t UI_KeyBeepEnabled, UI_ShakeSnowEnabled;
-extern volatile uint8_t UI_24HourMode, UI_TempOnClock, UI_ChimeEnabled;
 
 void UI_App_Init(u8g2_t *display);
 void UI_App_Task(void); /* call at 5–10 ms */

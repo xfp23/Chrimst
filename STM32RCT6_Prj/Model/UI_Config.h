@@ -10,6 +10,7 @@
 #define UI_SNOW_FLAKES       24U
 #define UI_TOAST_MS          1500U    /* 底部提示条时长 */
 #define UI_RING_TIMEOUT_MS   60000U   /* 响铃最长时间，到点自动停止 */
+#define UI_SUBMENU_TIMEOUT_MS 10000U /* 二级页面无操作后返回时钟主界面 */
 
 #define UI_ALARM_COUNT       3U
 #define UI_TIMER_PRESETS     7U       /* 6 个预设 + Custom */

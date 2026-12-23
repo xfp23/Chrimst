@@ -25,6 +25,8 @@ extern "C"
 {
 #endif
 
+#define MICROBUZZER_FOREVER   (-1)
+
 typedef enum
 {
     MICROBUZZER_OK,
@@ -57,8 +59,8 @@ typedef struct
 {
     uint32_t start_tick;
     uint32_t stop_tick;
-    uint32_t count;
-    uint32_t done;
+    int32_t count;
+    int32_t  done;
     bool     active;
 } MicroBuzzer_Run_t;
 

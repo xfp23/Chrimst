@@ -80,7 +80,7 @@ MicroBuzzer_SetAction(&buz_obj, 100, 200, 3);
 | Function | Description |
 |---|---|
 | `MicroBuzzer_Init` | Create / initialize an instance. The buzzer is turned off at init. |
-| `MicroBuzzer_SetAction` | Start a pattern: `start_tick` (beep time, > 0), `stop_tick` (gap time, may be 0), `count` (0 = invild). |
+| `MicroBuzzer_SetAction` | Start a pattern: `start_tick` (beep time, > 0), `stop_tick` (gap time, may be 0), `count` (> 0, or `MICROBUZZER_FOREVER`). |
 | `MicroBuzzer_Stop` | Stop the pattern and always call the off callback. |
 | `MicroBuzzer_IsBusy` | Returns `true` while a pattern is running. |
 | `MicroBuzzer_TickHandler` | Call from a fixed-period timer ISR. Only decrements a counter. |
@@ -113,8 +113,8 @@ IDLE --SetAction--> START --> ON --(start_tick elapsed)--> OFF --(stop_tick elap
 |---|---|
 | Single 200 ms beep | `SetAction(h, 200, 0, 1)` |
 | Double beep | `SetAction(h, 80, 80, 2)` |
-| Alarm until stopped | `SetAction(h, 300, 300, 0)` |
-| Continuous tone until stopped | `SetAction(h, 1000, 0, 0)` |
+| Alarm until stopped | `SetAction(h, 300, 300, MICROBUZZER_FOREVER)` |
+| Continuous tone until stopped | `SetAction(h, 1000, 300, MICROBUZZER_FOREVER)` |
 
 ## Notes
 

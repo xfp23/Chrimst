@@ -152,19 +152,26 @@ static const uint8_t k_days_in_month[13] = {0U, 31U, 29U, 31U, 30U, 31U, 30U, 31
 /* ========================================================================== */
 
 volatile uint32_t UI_TickMs;
-volatile uint16_t UI_ScreenOffSeconds = 30U;
-volatile uint8_t UI_KeyBeepEnabled = 1U, UI_ShakeSnowEnabled = 1U, UI_24HourMode = 1U;
-volatile uint8_t UI_TempOnClock = 1U, UI_ChimeEnabled = 1U;
 volatile uint8_t UI_App_DebugStage;
 volatile uint8_t UI_App_DebugEvent;
 volatile uint8_t UI_App_DebugAlarm;
 UI_Input UI_In;
 UI_Output UI_Out;
+UI_FlashParams UI_Flash = {
+    .screen_off_seconds = 30U,
+    .key_beep_enabled = 1U,
+    .shake_snow_enabled = 1U,
+    .hour_24_mode = 1U,
+    .temperature_on_clock = 1U,
+    .chime_enabled = 1U,
+    .xmas_month = UI_XMAS_DEFAULT_MON,
+    .xmas_day = UI_XMAS_DEFAULT_DAY};
 
 static u8g2_t *s_display;
 static Screen s_screen;
 static bool s_dirty;
 static uint32_t s_last_frame;
+static uint32_t s_last_activity;
 
 static uint8_t s_menu_sel, s_timer_sel, s_alarm_sel, s_settings_sel, s_value_sel;
 static uint8_t s_edit_field;
@@ -178,6 +185,7 @@ static UI_Alarm s_alarm_edit;
 static uint8_t s_xmas_mon = UI_XMAS_DEFAULT_MON;
 static uint8_t s_xmas_day = UI_XMAS_DEFAULT_DAY;
 static uint8_t s_xmas_edit_mon;
+static uint8_t s_xmas_edit_day;
 
 static RingKind s_ring;
 static uint32_t s_ring_start;
@@ -437,7 +445,7 @@ static void DrawClock(const Frame *f)
     }
 
     /* 大号时间，冒号每秒闪烁 */
-    if (UI_24HourMode == 0U)
+    if (UI_Flash.hour_24_mode == 0U)
     {
         hour = (uint8_t)(hour % 12U);
         if (hour == 0U)
@@ -493,7 +501,7 @@ static void DrawClock(const Frame *f)
             UI_Str_Put(&s, (days == 1U) ? " day" : " days");
         }
         u8g2_DrawStr(u, 0, 63, UI_Str_Get(&s));
-        if (UI_TempOnClock != 0U)
+        if (UI_Flash.temperature_on_clock != 0U)
         {
             UI_Str_Init(&s, line, (uint8_t)sizeof(line));
             if (f->pw.temp_valid)
@@ -809,6 +817,7 @@ static void DrawStopwatch(const Frame *f)
 
 static void OnStopwatch(UI_Event e, uint32_t now)
 {
+    (void)now;
     switch (e)
     {
     case UI_EVENT_PRESS_SHORT:
@@ -831,20 +840,6 @@ static void OnStopwatch(UI_Event e, uint32_t now)
             {
                 s_sw.lap_count++;
             }
-        }
-        break;
-    case UI_EVENT_PRESS_LONG:
-        if ((s_sw.state != RUN_RUNNING) && (s_sw.elapsed_ms > 0U))
-        { /* 停止状态长按：清零 */
-            s_sw.state = RUN_IDLE;
-            s_sw.elapsed_ms = 0U;
-            s_sw.lap_count = 0U;
-            s_sw.lap_ms[0] = 0U;
-            s_sw.lap_ms[1] = 0U;
-        }
-        else
-        {
-            GoTo(SCR_MENU); /* 运行中：转后台 */
         }
         break;
     default:
@@ -900,6 +895,7 @@ static void OnXmas(UI_Event e, uint32_t now)
     else if (e == UI_EVENT_PRESS_SHORT)
     {
         s_xmas_edit_mon = s_xmas_mon;
+        s_xmas_edit_day = s_xmas_day;
         s_edit_field = 0U;
         GoTo(SCR_XMAS_EDIT);
     }
@@ -912,7 +908,7 @@ static void DrawXmasEdit(const Frame *f)
     UI_Gfx_Header(u, "XMAS DATE", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_6x10_tf);
     DrawLabelInt(u, 8, 32, "Month ", s_xmas_edit_mon, 2U);
-    DrawLabelInt(u, 8, 46, "Day   ", s_xmas_day, 2U);
+    DrawLabelInt(u, 8, 46, "Day   ", s_xmas_edit_day, 2U);
     u8g2_DrawHLine(u, 8, (s_edit_field == 0U) ? 34 : 48, 48);
 }
 
@@ -935,13 +931,13 @@ static void OnXmasEdit(UI_Event e, uint32_t now)
         else
         {
             dim = DaysInMonth(2000U, s_xmas_edit_mon); /* 用闰年长度，保证 2/29 可选 */
-            s_xmas_day = (e == UI_EVENT_ROTATE_CW) ? (uint8_t)((s_xmas_day % dim) + 1U)
-                                                   : (uint8_t)((s_xmas_day + dim - 2U) % dim + 1U);
+            s_xmas_edit_day = (e == UI_EVENT_ROTATE_CW) ? (uint8_t)((s_xmas_edit_day % dim) + 1U)
+                                                        : (uint8_t)((s_xmas_edit_day + dim - 2U) % dim + 1U);
         }
         dim = DaysInMonth(2000U, s_xmas_edit_mon);
-        if (s_xmas_day > dim)
+        if (s_xmas_edit_day > dim)
         {
-            s_xmas_day = dim;
+            s_xmas_edit_day = dim;
         }
         break;
     case UI_EVENT_PRESS_SHORT:
@@ -952,6 +948,10 @@ static void OnXmasEdit(UI_Event e, uint32_t now)
         else
         {
             s_xmas_mon = s_xmas_edit_mon;
+            s_xmas_day = s_xmas_edit_day;
+            UI_Flash.xmas_month = s_xmas_mon;
+            UI_Flash.xmas_day = s_xmas_day;
+            UI_Out.settings_changed = 1U;
             Toast("Saved", now);
             GoTo(SCR_XMAS);
         }
@@ -1106,9 +1106,10 @@ static void OnAlarmEdit(UI_Event e, uint32_t now)
         { /* 最后一步：保存并通知宿主 */
             s_alarm_edit.second = 0U;
             s_alarm[s_alarm_sel] = s_alarm_edit;
-            UI_Out.alarms[s_alarm_sel] = s_alarm_edit;
+            UI_Flash.alarms[s_alarm_sel] = s_alarm_edit;
             UI_Out.alarm_id = (uint8_t)(s_alarm_sel + 1U);
             UI_Out.alarms_changed = 1U;
+            UI_Out.settings_changed = 1U;
             Toast("Alarm saved", now);
             GoTo(SCR_ALARM_LIST);
         }
@@ -1194,22 +1195,22 @@ static uint8_t SettingValue(uint8_t item)
     case ST_SCREEN_OFF:
         for (i = 0U; i < 4U; i++)
         {
-            if (k_screen_off_s[i] == UI_ScreenOffSeconds)
+            if (k_screen_off_s[i] == UI_Flash.screen_off_seconds)
             {
                 return i;
             }
         }
         return 3U;
     case ST_KEY_BEEP:
-        return (UI_KeyBeepEnabled != 0U);
+        return (UI_Flash.key_beep_enabled != 0U);
     case ST_SHAKE_SNOW:
-        return (UI_ShakeSnowEnabled != 0U);
+        return (UI_Flash.shake_snow_enabled != 0U);
     case ST_24H:
-        return (UI_24HourMode != 0U);
+        return (UI_Flash.hour_24_mode != 0U);
     case ST_TEMP:
-        return (UI_TempOnClock != 0U);
+        return (UI_Flash.temperature_on_clock != 0U);
     case ST_CHIME:
-        return (UI_ChimeEnabled != 0U);
+        return (UI_Flash.chime_enabled != 0U);
     default:
         return 0U;
     }
@@ -1235,27 +1236,26 @@ static void SettingApply(uint8_t item, uint8_t v)
     switch (item)
     {
     case ST_SCREEN_OFF:
-        UI_ScreenOffSeconds = k_screen_off_s[v & 3U];
+        UI_Flash.screen_off_seconds = k_screen_off_s[v & 3U];
         break;
     case ST_KEY_BEEP:
-        UI_KeyBeepEnabled = v;
+        UI_Flash.key_beep_enabled = v;
         break;
     case ST_SHAKE_SNOW:
-        UI_ShakeSnowEnabled = v;
+        UI_Flash.shake_snow_enabled = v;
         break;
     case ST_24H:
-        UI_24HourMode = v;
+        UI_Flash.hour_24_mode = v;
         break;
     case ST_TEMP:
-        UI_TempOnClock = v;
+        UI_Flash.temperature_on_clock = v;
         break;
     case ST_CHIME:
-        UI_ChimeEnabled = v;
+        UI_Flash.chime_enabled = v;
         break;
     default:
         break;
     }
-    UI_Out.screen_off_seconds = UI_ScreenOffSeconds;
     UI_Out.settings_changed = 1U;
 }
 
@@ -1437,7 +1437,7 @@ static void OnSetTime(UI_Event e, uint32_t now)
         }
         else
         {
-            UI_Out.rtc_year = (uint8_t)(s_time_edit.year - 2000U); /* 接口约定：年份为 0~99（2000 年起） */
+            UI_Out.rtc_year = (uint8_t)(s_time_edit.year - 2000U); /* 年份为 0~99（2000 年起） */
             UI_Out.rtc_month = s_time_edit.mon;
             UI_Out.rtc_day = s_time_edit.day;
             UI_Out.rtc_hour = s_time_edit.hour;
@@ -1513,27 +1513,19 @@ static void DrawReset(const Frame *f)
 {
     UI_Gfx_Header(f->u, "RESET?", f->pw.percent, f->pw.charging);
     u8g2_SetFont(f->u, u8g2_font_6x10_tf);
-    u8g2_DrawStr(f->u, 6, 33, "Hold key to reset");
-    u8g2_DrawStr(f->u, 6, 47, "Click to cancel");
+    u8g2_DrawStr(f->u, 6, 33, "Click to reset");
+    u8g2_DrawStr(f->u, 6, 47, "Hold to return");
 }
 
 static void OnReset(UI_Event e, uint32_t now)
 {
-    if (e == UI_EVENT_PRESS_LONG)
+    if (e == UI_EVENT_PRESS_SHORT)
     {
         ResetToDefaults();
         UI_Out.factory_reset = 1U;
         UI_Out.settings_changed = 1U;
         Toast("Reset complete", now);
         GoTo(SCR_SETTINGS);
-    }
-    else if (e == UI_EVENT_PRESS_SHORT)
-    {
-        GoTo(SCR_SETTINGS);
-    }
-    else
-    {
-        /* 其他事件忽略 */
     }
 }
 
@@ -1609,16 +1601,24 @@ static void SetDefaultAlarms(void)
 
 static void ResetToDefaults(void)
 {
-    UI_ScreenOffSeconds = 30U;
-    UI_KeyBeepEnabled = 1U;
-    UI_ShakeSnowEnabled = 1U;
-    UI_24HourMode = 1U;
-    UI_TempOnClock = 1U;
-    UI_ChimeEnabled = 1U;
-    UI_Out.screen_off_seconds = UI_ScreenOffSeconds;
-    s_xmas_mon = UI_XMAS_DEFAULT_MON;
-    s_xmas_day = UI_XMAS_DEFAULT_DAY;
+    UI_Flash.screen_off_seconds = 30U;
+    UI_Flash.key_beep_enabled = 1U;
+    UI_Flash.shake_snow_enabled = 1U;
+    UI_Flash.hour_24_mode = 1U;
+    UI_Flash.temperature_on_clock = 1U;
+    UI_Flash.chime_enabled = 1U;
+    UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
+    UI_Flash.xmas_day = UI_XMAS_DEFAULT_DAY;
     SetDefaultAlarms();
+    {
+        uint8_t i;
+        for (i = 0U; i < UI_ALARM_COUNT; i++)
+        {
+            UI_Flash.alarms[i] = s_alarm[i];
+        }
+    }
+    UI_Out.alarms_changed = 1U;
+    UI_Out.alarm_id = 0U;
 }
 
 static bool AlarmIsBlank(const UI_Alarm *a)
@@ -1636,7 +1636,6 @@ static bool AlarmIsBlank(const UI_Alarm *a)
 
 static void ClearOutputs(void)
 {
-    uint8_t i;
     UI_Out.settings_changed = 0U;
     UI_Out.alarms_changed = 0U;
     UI_Out.alarm_id = 0U;
@@ -1649,16 +1648,14 @@ static void ClearOutputs(void)
     UI_Out.rtc_day = 0U;
     UI_Out.rtc_month = 0U;
     UI_Out.rtc_year = 0U;
-    UI_Out.screen_off_seconds = UI_ScreenOffSeconds;
-    (void)i;
 }
 
 void UI_App_Init(u8g2_t *display)
 {
     uint8_t i;
 
-    /* 宿主可在 Init 之前把 Flash 里读出的闹钟写入 UI_Out.alarms[]，这里取走并校验 */
-    if (AlarmIsBlank(UI_Out.alarms))
+    /* 底层可在 Init 前从 Flash 加载 UI_Flash；此处校验并同步闹钟配置。 */
+    if (AlarmIsBlank(UI_Flash.alarms))
     {
         SetDefaultAlarms();
     }
@@ -1666,23 +1663,46 @@ void UI_App_Init(u8g2_t *display)
     {
         for (i = 0U; i < UI_ALARM_COUNT; i++)
         {
-            s_alarm[i] = UI_Out.alarms[i];
+            s_alarm[i] = UI_Flash.alarms[i];
             s_alarm[i].hour = ClampU8(s_alarm[i].hour, 0U, 23U);
             s_alarm[i].minute = ClampU8(s_alarm[i].minute, 0U, 59U);
             s_alarm[i].repeat = (s_alarm[i].repeat < 3U) ? s_alarm[i].repeat : (uint8_t)UI_REPEAT_DAILY;
             s_alarm[i].enabled = (s_alarm[i].enabled != 0U);
         }
     }
-    ClearOutputs();
     for (i = 0U; i < UI_ALARM_COUNT; i++)
     {
-        UI_Out.alarms[i] = s_alarm[i];
+        UI_Flash.alarms[i] = s_alarm[i];
     }
+    UI_Flash.screen_off_seconds = (UI_Flash.screen_off_seconds == 0U ||
+                                   UI_Flash.screen_off_seconds == 10U ||
+                                   UI_Flash.screen_off_seconds == 30U ||
+                                   UI_Flash.screen_off_seconds == 60U)
+                                      ? UI_Flash.screen_off_seconds
+                                      : 30U;
+    UI_Flash.key_beep_enabled = (UI_Flash.key_beep_enabled != 0U);
+    UI_Flash.shake_snow_enabled = (UI_Flash.shake_snow_enabled != 0U);
+    UI_Flash.hour_24_mode = (UI_Flash.hour_24_mode != 0U);
+    UI_Flash.temperature_on_clock = (UI_Flash.temperature_on_clock != 0U);
+    UI_Flash.chime_enabled = (UI_Flash.chime_enabled != 0U);
+    if ((UI_Flash.xmas_month < 1U) || (UI_Flash.xmas_month > 12U))
+    {
+        UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
+    }
+    if ((UI_Flash.xmas_day < 1U) || (UI_Flash.xmas_day > DaysInMonth(2000U, UI_Flash.xmas_month)))
+    {
+        UI_Flash.xmas_day = UI_XMAS_DEFAULT_DAY;
+    }
+    s_xmas_mon = UI_Flash.xmas_month;
+    s_xmas_day = UI_Flash.xmas_day;
+    ClearOutputs();
 
     s_display = display;
     s_screen = SCR_CLOCK;
     s_dirty = true;
     s_last_frame = 0U;
+    UI_TickMs = 0U;
+    s_last_activity = 0U;
     s_menu_sel = s_timer_sel = s_alarm_sel = s_settings_sel = 0U;
     s_timer.state = RUN_IDLE;
     s_sw.state = RUN_IDLE;
@@ -1691,7 +1711,6 @@ void UI_App_Init(u8g2_t *display)
     s_ring = RING_NONE;
     s_snow_until = 0U;
     s_toast_until = 0U;
-    UI_TickMs = 0U;
 }
 
 void UI_App_Exit(void)
@@ -1712,18 +1731,23 @@ void UI_Tick_1ms_ISR(void)
 /* 主任务                                                                       */
 /* ========================================================================== */
 
-/** 读取并消耗一次输入事件。组合键“右转 + 短按”在秒表页表示计次。 */
+/** 读取并消耗一次输入事件。秒表页只把编码器向上（右转）作为计次。 */
 static UI_Event PollInput(void)
 {
     UI_Event e = UI_EVENT_NONE;
 
-    if ((UI_In.encoder_right != 0U) && (UI_In.middle_key == 1U))
+    if (s_screen == SCR_STOPWATCH)
     {
-        if (s_screen == SCR_STOPWATCH)
+        if (UI_In.encoder_right != 0U)
         {
-            e = UI_EVENT_LAP;
+            UI_In.encoder_right = 0U;
+            return UI_EVENT_LAP;
         }
-        UI_In.encoder_right = 0U;
+        if (UI_In.encoder_left != 0U)
+        {
+            UI_In.encoder_left = 0U;
+            e = UI_EVENT_ROTATE_CCW; /* 作为操作重置超时，但秒表不计次 */
+        }
     }
     else if (UI_In.encoder_left != 0U)
     {
@@ -1735,32 +1759,37 @@ static UI_Event PollInput(void)
         e = UI_EVENT_ROTATE_CW;
         UI_In.encoder_right = 0U;
     }
-    else if (UI_In.middle_key == 1U)
+
+    if (e == UI_EVENT_NONE)
     {
-        e = UI_EVENT_PRESS_SHORT;
+        if (UI_In.middle_key == 1U)
+        {
+            e = UI_EVENT_PRESS_SHORT;
+            UI_In.middle_key = 0U;
+        }
+        else if (UI_In.middle_key == 2U)
+        {
+            e = UI_EVENT_PRESS_LONG;
+            UI_In.middle_key = 0U;
+        }
+        else if (UI_In.vibration != 0U)
+        {
+            e = UI_EVENT_SHAKE;
+            UI_In.vibration = 0U;
+        }
     }
-    else if (UI_In.middle_key == 2U)
-    {
-        e = UI_EVENT_PRESS_LONG;
-    }
-    else if (UI_In.vibration != 0U)
-    {
-        e = UI_EVENT_SHAKE;
-        UI_In.vibration = 0U;
-    }
-    else
-    {
-        /* 无事件 */
-    }
-    UI_In.middle_key = 0U;
     return e;
 }
 
 static void HandleEvent(UI_Event e, uint32_t now)
 {
+    if (e != UI_EVENT_NONE)
+    {
+        s_last_activity = now;
+    }
     if (e == UI_EVENT_SHAKE)
     {
-        if (UI_ShakeSnowEnabled != 0U)
+        if (UI_Flash.shake_snow_enabled != 0U)
         {
             s_snow_until = now + UI_SNOW_MS;
         }
@@ -1771,8 +1800,29 @@ static void HandleEvent(UI_Event e, uint32_t now)
     {
         s_screen = SCR_CLOCK;
     }
+    if (e == UI_EVENT_PRESS_LONG)
+    {
+        if (s_ring != RING_NONE)
+        {
+            StopRing();
+        }
+        else
+        {
+            GoTo(SCR_CLOCK);
+        }
+        return;
+    }
     k_screens[s_screen].on_event(e, now);
     s_dirty = true;
+}
+
+static void UpdateSubmenuTimeout(uint32_t now)
+{
+    if ((s_screen != SCR_CLOCK) && (s_screen != SCR_MENU) && (s_screen != SCR_RING) &&
+        ((uint32_t)(now - s_last_activity) >= UI_SUBMENU_TIMEOUT_MS))
+    {
+        GoTo(SCR_CLOCK);
+    }
 }
 
 static void DrawSnow(u8g2_t *u, uint32_t now)
@@ -1861,6 +1911,10 @@ void UI_App_Task(void)
     }
     UI_DBG(3U);
 
+    if (now >= UI_BOOT_MS)
+    {
+        UpdateSubmenuTimeout(now);
+    }
     UpdateBackground(now);
     UI_DBG(4U);
 

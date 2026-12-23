@@ -239,7 +239,6 @@ void EXTI2_IRQHandler(void)
 		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_A_Pin) != RESET)
 		{
 			// �жϻص�
-			MgrGui_SetEncoderEvents(1u, 0u, 0u);
 		}
   /* USER CODE END EXTI2_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ENCODER_A_Pin);
@@ -257,7 +256,6 @@ void EXTI3_IRQHandler(void)
 		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_S_Pin) != RESET)
 		{
 			// �жϻص�
-			MgrGui_SetEncoderEvents(0u, 0u, 1u);
 		}
   /* USER CODE END EXTI3_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ENCODER_S_Pin);
@@ -303,7 +301,6 @@ void EXTI9_5_IRQHandler(void)
 		if(__HAL_GPIO_EXTI_GET_IT(ENCODER_B_Pin) != RESET)
 		{
 			// �жϻص�
-			MgrGui_SetEncoderEvents(0u, 1u, 0u);
 		}
   /* USER CODE END EXTI9_5_IRQn 0 */
   HAL_GPIO_EXTI_IRQHandler(ENCODER_B_Pin);

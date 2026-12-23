@@ -4,7 +4,10 @@
 #include "MicroMem.h" // 特殊组件，直接用
 #include "MicroOS.h"
 #include "MgrModbusSlave.h"
-#include "Mgrgui.h"
+#include "MgrGui.h"
+#include "MgrBuzzer.h"
+#include "MgrEncoder.h"
+#include "MgrFilter.h"
 
 #ifdef __cplusplus
 extern "C"

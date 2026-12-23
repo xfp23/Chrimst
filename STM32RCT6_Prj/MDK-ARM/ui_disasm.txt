@@ -9758,8 +9758,8 @@
     $d
         0x08005920:    40011000    ...@    DCD    1073811456
     $t
-    i.OSAL_Task_Gui
-    OSAL_Task_Gui
+    i.OSAL_Task_UserApp
+    OSAL_Task_UserApp
         0x08005924:    b510        ..      PUSH     {r4,lr}
         0x08005926:    4604        .F      MOV      r4,r0
         0x08005928:    f7fff996    ....    BL       MgrGui_Task ; 0x8004c58

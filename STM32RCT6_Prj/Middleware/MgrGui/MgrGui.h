@@ -8,8 +8,5 @@
 #include "u8x8.h"
 
 void MgrGui_Init(void);
-void MgrGui_Task(void);
-void MgrGui_SetEncoderEvents(uint8_t left, uint8_t right, uint8_t short_press);
-void MgrGui_Termination(void);
 
 #endif

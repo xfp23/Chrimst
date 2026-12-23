@@ -57,12 +57,13 @@ extern MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Obj_t *Obj, MicroBuzzer
  * @param Handle     Buzzer handle.
  * @param start_tick Duration of each beep in ticks. Must be greater than 0.
  * @param stop_tick  Interval between beeps in ticks. May be 0.
- * @param count      Number of beeps. 0 means repeat until MicroBuzzer_Stop() is called.
+ * @param count      Number of beeps. Must be greater than 0, or
+ *                   MICROBUZZER_FOREVER (-1) to repeat until MicroBuzzer_Stop() is called.
  * @return MICROBUZZER_OK            Success.
- * @return MICROBUZZER_INVALID_PARAM Handle is NULL or start_tick is 0.
+ * @return MICROBUZZER_INVALID_PARAM Handle is NULL, start_tick is 0, or count is 0 / less than -1.
  * @return MICROBUZZER_BUSY          A previous pattern is still running. Call MicroBuzzer_Stop() first.
  */
-extern MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, uint32_t count);
+extern MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, int32_t count);
 
 /**
  * @brief Stop the current pattern and switch the buzzer off.

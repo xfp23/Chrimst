@@ -1,17 +1,7 @@
-/**
- * @file MicroEncoder_types.h
- * 
- * @author xfp23
- * @brief 
- * @version 0.1
- * @date 2026-12-23
- * 
- * @copyright Copyright (c) 2026
- * 
- */
 #ifndef MICROENCODER_TYPES_H
 #define MICROENCODER_TYPES_H
 
+#include "stdint.h"
 #include "stdbool.h"
 #include "stdlib.h"
 #include "string.h"
@@ -38,15 +28,26 @@ typedef void (*MicroEncoder_Func_t)(void *param);
 
 typedef struct
 {
-    uint32_t debounce; // 消抖系数
+    uint32_t debounce;     
+    uint32_t timeout;
     MicroEncoder_Func_t up_cb;
     MicroEncoder_Func_t down_cb;
-    // 编码器的中间按钮是一个按键 区分长短按交给microkey负责
+    void *up_param;
+    void *down_param;
 } MicroEncoder_Conf_t;
 
 typedef struct
 {
     MicroEncoder_Conf_t conf;
+
+    volatile uint32_t up_count;
+    volatile uint32_t down_count;
+    volatile uint32_t idle_tick;
+
+    volatile uint32_t up_event;
+    volatile uint32_t down_event;
+    uint32_t up_done;
+    uint32_t down_done;
 } MicroEncoder_Obj_t;
 
 typedef MicroEncoder_Obj_t *MicroEncoder_Handle_t;

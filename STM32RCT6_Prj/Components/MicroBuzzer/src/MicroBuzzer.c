@@ -1,7 +1,7 @@
 /**
  * @file MicroBuzzer.c
  * @author xfp23
- * @brief 
+ * @brief 蜂鸣器驱动实现源码
  * @version 0.1
  * @date 2026-12-23
  * 
@@ -45,10 +45,10 @@ MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Handle_t *Handle, MicroBuzzer_
 
     if (*Handle != NULL)
     {
-        return MICROBUZZER_ERR; /* 已经初始化过 */
+        return MICROBUZZER_ERR;
     }
 
-    *Handle = (MicroBuzzer_Handle_t)MicroMem_Alloc(1, sizeof(MicroBuzzer_Obj_t));
+    *Handle = (MicroBuzzer_Obj_t*)MicroMem_Alloc(1, sizeof(MicroBuzzer_Obj_t));
     if (*Handle == NULL)
     {
         return MICROBUZZER_MEMFULL;
@@ -57,7 +57,7 @@ MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Handle_t *Handle, MicroBuzzer_
     memset(*Handle, 0, sizeof(MicroBuzzer_Obj_t));
     (*Handle)->conf = *conf;
     prv_Reset(*Handle);
-    prv_Hw(*Handle, false); /* 确保上电是关的 */
+    prv_Hw(*Handle, false);
 
     return MICROBUZZER_OK;
 }
@@ -80,7 +80,7 @@ MicroBuzzer_Status_t MicroBuzzer_Init(MicroBuzzer_Obj_t *Obj, MicroBuzzer_Conf_t
 
 MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t start_tick, uint32_t stop_tick, uint32_t count)
 {
-    if (Handle == NULL || start_tick == 0)
+    if (Handle == NULL || start_tick == 0 || count == 0)
     {
         return MICROBUZZER_INVALID_PARAM;
     }
@@ -95,7 +95,7 @@ MicroBuzzer_Status_t MicroBuzzer_SetAction(MicroBuzzer_Handle_t Handle, uint32_t
     Handle->run.count = count;
     Handle->run.done = 0;
     Handle->step = MICROBUZZER_STEP_START;
-    Handle->run.active = true; /* 最后置位, 状态机才会开始 */
+    Handle->run.active = true;
 
     return MICROBUZZER_OK;
 }
@@ -109,7 +109,7 @@ MicroBuzzer_Status_t MicroBuzzer_Stop(MicroBuzzer_Handle_t Handle)
 
     Handle->run.active = false;
     prv_Reset(Handle);
-    prv_Hw(Handle, false); /* 不管当前在不在响, 都确保关闭 */
+    prv_Hw(Handle, false);
 
     return MICROBUZZER_OK;
 }
@@ -119,7 +119,6 @@ bool MicroBuzzer_IsBusy(MicroBuzzer_Handle_t Handle)
     return (Handle != NULL) && Handle->run.active;
 }
 
-/* 硬件定时器中断里调用: 只递减 */
 void MicroBuzzer_TickHandler(MicroBuzzer_Handle_t Handle)
 {
     if (Handle == NULL)
@@ -133,7 +132,6 @@ void MicroBuzzer_TickHandler(MicroBuzzer_Handle_t Handle)
     }
 }
 
-/* 主循环里调用: 状态机 */
 void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
 {
     if (Handle == NULL || !Handle->run.active)
@@ -143,13 +141,13 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
 
     switch (Handle->step)
     {
-    case MICROBUZZER_STEP_START: /* 开始响 */
+    case MICROBUZZER_STEP_START:
         prv_Hw(Handle, true);
         Handle->run_tick = Handle->run.start_tick;
         Handle->step = MICROBUZZER_STEP_ON;
         break;
 
-    case MICROBUZZER_STEP_ON: /* 响的时间到了? */
+    case MICROBUZZER_STEP_ON:
         if (Handle->run_tick != 0)
         {
             break;
@@ -160,13 +158,13 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
 
         if (Handle->run.count != 0 && Handle->run.done >= Handle->run.count)
         {
-            prv_Reset(Handle); /* 响满了, 结束, 不再等间隔 */
+            prv_Reset(Handle);
             break;
         }
 
         if (Handle->run.stop_tick == 0)
         {
-            Handle->step = MICROBUZZER_STEP_START; /* 无间隔, 直接下一声 */
+            Handle->step = MICROBUZZER_STEP_START;
         }
         else
         {
@@ -175,7 +173,7 @@ void MicroBuzzer_TimerHandler(MicroBuzzer_Handle_t Handle)
         }
         break;
 
-    case MICROBUZZER_STEP_OFF: /* 间隔时间到了? */
+    case MICROBUZZER_STEP_OFF:
         if (Handle->run_tick == 0)
         {
             Handle->step = MICROBUZZER_STEP_START;

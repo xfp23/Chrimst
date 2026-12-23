@@ -37,9 +37,9 @@ typedef enum
 typedef enum
 {
     MICROBUZZER_STEP_IDLE = 0,
-    MICROBUZZER_STEP_START,     /* 准备开始响 */
-    MICROBUZZER_STEP_ON,        /* 正在响, 等 start_tick 到 */
-    MICROBUZZER_STEP_OFF,       /* 间隔中, 等 stop_tick 到 */
+    MICROBUZZER_STEP_START,
+    MICROBUZZER_STEP_ON,
+    MICROBUZZER_STEP_OFF,
 } MicroBuzzer_Step_t;
 
 typedef void (*MicroBuzzer_Func_t)(void *param);
@@ -55,10 +55,10 @@ typedef struct
 
 typedef struct
 {
-    uint32_t start_tick;        /* 每次响的时长 (tick) */
-    uint32_t stop_tick;         /* 每次间隔的时长 (tick) */
-    uint32_t count;             /* 响几下, 0 = 无限 */
-    uint32_t done;              /* 已响完几下 */
+    uint32_t start_tick;
+    uint32_t stop_tick;
+    uint32_t count;
+    uint32_t done;
     bool     active;
 } MicroBuzzer_Run_t;
 

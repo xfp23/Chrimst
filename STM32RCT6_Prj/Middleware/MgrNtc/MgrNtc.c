@@ -9,7 +9,7 @@ void MgrNtc_Init(void)
         .Vref = 3.3f,
         .R25 = 10000,
         .R_fixed = 10000,
-				.Bvalue = 4150,
+		.Bvalue = 4150,
     };
     Ntc_Init(&MgrNtc_PcbTemp,&Pcb_conf);
     

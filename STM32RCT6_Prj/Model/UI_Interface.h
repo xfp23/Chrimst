@@ -28,6 +28,13 @@ typedef enum
 } UI_BuzzerMode;
 typedef enum
 {
+    UI_POWER_COMMAND_NONE = 0,
+    UI_POWER_COMMAND_SHUTDOWN = 1,
+    UI_POWER_COMMAND_STANDBY = 2,
+    UI_POWER_COMMAND_ON = 3
+} UI_PowerCommand;
+typedef enum
+{
     UI_REPEAT_ONCE = 0,
     UI_REPEAT_DAILY = 1,
     UI_REPEAT_WEEKDAYS = 2
@@ -47,6 +54,7 @@ typedef struct
     uint8_t xmas_month, xmas_day; /* 1-based calendar date */
     UI_Alarm alarms[3];
     uint8_t vaild;
+    uint8_t life_led_enabled; /* 0=off, 1=on */
 } UI_FlashParams;
 typedef struct
 {
@@ -76,6 +84,8 @@ typedef struct
     volatile uint8_t rtc_year; /* year offset from 2000, 0..99 */
     volatile uint8_t factory_reset;
     volatile UI_BuzzerMode buzzer;
+    volatile UI_PowerCommand power_command; /* one-shot command; clear after handling */
+    volatile uint8_t led_state; /* LIFE_LED level: 0=off, 1=on */
 } UI_Output;
 
 extern UI_Input UI_In;

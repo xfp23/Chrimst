@@ -7,32 +7,47 @@ static void enc_up_cb(void *param)
 {
     (void)param;
 
-     if (UI_Flash.key_beep_enabled)
-     {
+    static uint8_t trigger_cnt = 0;
+
+    if (trigger_cnt++ < 2)
+    {
+        return;
+    }
+
+    trigger_cnt = 0;
+
+    if (UI_Flash.key_beep_enabled)
+    {
         MicroBuzzer_SetAction(MgrBuzzer_buz0, 100, 0, 1);
-     }
-  UserApp.event.enc_left = 1;
-   
+    }
+    UserApp.event.enc_left = 1;
 }
 
 static void enc_down_cb(void *param)
 {
     (void)param;
+    static uint8_t trigger_cnt = 0;
 
-     if (UI_Flash.key_beep_enabled)
-     {
+    if (trigger_cnt++ < 2)
+    {
+        return;
+    }
+
+    trigger_cnt = 0;
+    if (UI_Flash.key_beep_enabled)
+    {
         MicroBuzzer_SetAction(MgrBuzzer_buz0, 100, 0, 1);
-     }
+    }
 
- UserApp.event.enc_right = 1;
+    UserApp.event.enc_right = 1;
 }
 
 void MgrEncoder_Init(void)
 {
     MicroEncoder_Conf_t enc_conf = {
-        .debounce = 1, 
-        .timeout = 100,
-        .switch_time = 550,
+        .debounce = 1,
+        .timeout = 10,
+        .switch_time = 100,
         .down_cb = enc_down_cb,
         .down_param = NULL,
         .up_cb = enc_up_cb,

@@ -38,6 +38,8 @@ typedef enum
     SCR_ABOUT,
     SCR_RESET,
     SCR_RING,
+    SCR_POWER,
+    SCR_FLASHLIGHT,
     SCR_COUNT
 } Screen;
 
@@ -112,9 +114,9 @@ typedef struct
     uint8_t field;
 } TimeEdit;
 
-#define MENU_COUNT 6U
-#define SETTINGS_COUNT 9U
-#define STOPWATCH_MAX_MS 5999990UL /* 99:59.99 */
+#define MENU_COUNT 8U
+#define SETTINGS_COUNT 10U
+#define STOPWATCH_MAX_MS 359999990UL /* 99:59:59.99 */
 #define BIG_FONT u8g2_font_logisoso32_tf
 #define MID_FONT u8g2_font_logisoso16_tf
 
@@ -127,15 +129,18 @@ enum
     ST_24H,
     ST_TEMP,
     ST_CHIME,
+    ST_LIFE_LED,
     ST_RESET,
     ST_ABOUT
 };
 
-static const char *const k_menu[MENU_COUNT] = {"Timer", "Stopwatch", "Xmas", "Alarm", "Status", "Settings"};
+static const char *const k_menu[MENU_COUNT] = {
+    "Timer", "Stopwatch", "Xmas", "Alarm", "Status", "Settings", "Power", "Flashlight"};
 static const char *const k_settings[SETTINGS_COUNT] = {
     "Time & Date", "Screen off", "Key beep", "Shake snow", "24h mode",
-    "Temp on clock", "Chime", "Factory reset", "About"};
+    "Temp on clock", "Chime", "Life LED", "Factory reset", "About"};
 static const char *const k_presets[UI_TIMER_PRESETS] = {"5 min", "10 min", "15 min", "20 min", "30 min", "50 min", "Custom"};
+static const char *const k_power_options[2] = {"Shutdown", "Standby"};
 static const uint8_t k_preset_min[6] = {5U, 10U, 15U, 20U, 30U, 50U};
 static const char *const k_weekday[8] = {"---", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
 static const char *const k_month[13] = {"---", "January", "February", "March", "April", "May", "June",
@@ -165,15 +170,20 @@ UI_FlashParams UI_Flash = {
     .temperature_on_clock = 1U,
     .chime_enabled = 1U,
     .xmas_month = UI_XMAS_DEFAULT_MON,
-    .xmas_day = UI_XMAS_DEFAULT_DAY};
+    .xmas_day = UI_XMAS_DEFAULT_DAY,
+    .life_led_enabled = 0U};
 
 static u8g2_t *s_display;
 static Screen s_screen;
+static bool s_awake;
 static bool s_dirty;
 static uint32_t s_last_frame;
 static uint32_t s_last_activity;
+static uint32_t s_boot_start;
 
 static uint8_t s_menu_sel, s_timer_sel, s_alarm_sel, s_settings_sel, s_value_sel;
+static uint8_t s_power_sel;
+static bool s_flashlight_on;
 static uint8_t s_edit_field;
 static uint16_t s_edit_val;
 
@@ -521,7 +531,7 @@ static void DrawClock(const Frame *f)
 static void OnClock(UI_Event e, uint32_t now)
 {
     (void)now;
-    if ((e == UI_EVENT_ROTATE_CW) || (e == UI_EVENT_ROTATE_CCW) || (e == UI_EVENT_PRESS_SHORT))
+    if (e == UI_EVENT_PRESS_SHORT)
     {
         s_menu_sel = 0U;
         GoTo(SCR_MENU);
@@ -537,7 +547,7 @@ static void DrawMenu(const Frame *f)
     UI_Gfx_Header(u, "MENU", f->pw.percent, f->pw.charging);
     for (i = 0U; i < MENU_COUNT; i++)
     {
-        int16_t x = (int16_t)(23 + (int16_t)i * 16);
+        int16_t x = (int16_t)(12U + ((UI_SCREEN_W - 24U) * i) / (MENU_COUNT - 1U));
         if (i == s_menu_sel)
         {
             u8g2_DrawDisc(u, x, 18, 3, U8G2_DRAW_ALL);
@@ -587,14 +597,83 @@ static void OnMenu(UI_Event e, uint32_t now)
         case 4U:
             GoTo(SCR_STATUS);
             break;
-        default:
+        case 5U:
             s_settings_sel = 0U;
             GoTo(SCR_SETTINGS);
+            break;
+        case 6U:
+            s_power_sel = 0U;
+            GoTo(SCR_POWER);
+            break;
+        case 7U:
+            GoTo(SCR_FLASHLIGHT);
             break;
         }
         break;
     default:
         break;
+    }
+}
+
+static void DrawPower(const Frame *f)
+{
+    UI_Gfx_Header(f->u, "POWER", f->pw.percent, f->pw.charging);
+    UI_Gfx_List(f->u, k_power_options, 2U, 0U, s_power_sel);
+}
+
+static void OnPower(UI_Event e, uint32_t now)
+{
+    (void)now;
+    switch (e)
+    {
+    case UI_EVENT_PRESS_LONG:
+        GoTo(SCR_MENU);
+        break;
+    case UI_EVENT_ROTATE_CW:
+        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
+        break;
+    case UI_EVENT_ROTATE_CCW:
+        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
+        break;
+    case UI_EVENT_PRESS_SHORT:
+        UI_Out.power_command = (s_power_sel == 0U)
+                                   ? UI_POWER_COMMAND_SHUTDOWN
+                                   : UI_POWER_COMMAND_STANDBY;
+        s_flashlight_on = false;
+        s_awake = false;
+        s_screen = SCR_CLOCK;
+        s_dirty = false;
+        u8g2_SetPowerSave(s_display, 1U);
+        break;
+    default:
+        break;
+    }
+}
+
+static void DrawFlashlight(const Frame *f)
+{
+    static const char *const k_prompt = "Click: toggle  Hold: exit";
+    int16_t prompt_width;
+
+    UI_Gfx_Header(f->u, "FLASHLIGHT", f->pw.percent, f->pw.charging);
+    u8g2_SetFont(f->u, u8g2_font_8x13B_tf);
+    u8g2_DrawStr(f->u, 44, 37, s_flashlight_on ? "ON" : "OFF");
+    u8g2_SetFont(f->u, u8g2_font_5x7_tf);
+    prompt_width = (int16_t)u8g2_GetStrWidth(f->u, k_prompt);
+    u8g2_DrawStr(f->u, ((int16_t)UI_SCREEN_W - prompt_width) / 2, 58, k_prompt);
+}
+
+static void OnFlashlight(UI_Event e, uint32_t now)
+{
+    (void)now;
+    if (e == UI_EVENT_PRESS_SHORT)
+    {
+        s_flashlight_on = !s_flashlight_on;
+    }
+    else if (e == UI_EVENT_PRESS_LONG)
+    {
+        s_flashlight_on = false;
+        GoTo(SCR_MENU);
     }
 }
 
@@ -751,13 +830,18 @@ static void OnTimerRun(UI_Event e, uint32_t now)
     case UI_EVENT_PRESS_LONG:
         if (s_timer.state == RUN_PAUSED)
         {
-            s_timer.state = RUN_IDLE;
-            GoTo(SCR_TIMER_LIST);
-        } /* 暂停时长按：放弃 */
+            s_timer.state = RUN_READY;
+            s_timer.remain_ms = s_timer.total_ms;
+            s_timer.last_ms = now;
+        } /* 暂停时第一次返回：恢复到设定时长，仍留在倒计时页面 */
         else
         {
-            GoTo(SCR_MENU);
-        } /* 其他：转后台 */
+            if (s_timer.state == RUN_READY)
+            {
+                s_timer.state = RUN_IDLE;
+            }
+            GoTo(SCR_TIMER_LIST);
+        } /* 运行中的计时继续在后台运行 */
         break;
     case UI_EVENT_PRESS_SHORT:
         if (s_timer.state == RUN_RUNNING)
@@ -784,12 +868,15 @@ static void DrawLap(u8g2_t *u, int16_t y, uint16_t number, uint32_t ms)
     char buf[20];
     UI_Str s;
     uint32_t sec = ms / 1000UL;
+    uint32_t hour = sec / 3600UL;
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
     UI_Str_PutChar(&s, 'L');
     UI_Str_PutUInt(&s, number, 1U);
     UI_Str_Put(&s, "  ");
-    UI_Str_PutUInt(&s, sec / 60UL, 2U);
+    UI_Str_PutUInt(&s, hour, 2U);
+    UI_Str_PutChar(&s, ':');
+    UI_Str_PutUInt(&s, (sec / 60UL) % 60UL, 2U);
     UI_Str_PutChar(&s, ':');
     UI_Str_PutUInt(&s, sec % 60UL, 2U);
     UI_Str_PutChar(&s, '.');
@@ -797,12 +884,37 @@ static void DrawLap(u8g2_t *u, int16_t y, uint16_t number, uint32_t ms)
     u8g2_DrawStr(u, 4, y, UI_Str_Get(&s));
 }
 
+static void DrawStopwatchTime(u8g2_t *u, uint32_t ms)
+{
+    char buf[12];
+    UI_Str s;
+    uint32_t total_sec = ms / 1000UL;
+    uint32_t hour = total_sec / 3600UL;
+    int16_t width;
+
+    UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
+    UI_Str_PutUInt(&s, hour, 2U);
+    UI_Str_PutChar(&s, ':');
+    UI_Str_PutUInt(&s, (total_sec / 60UL) % 60UL, 2U);
+    UI_Str_PutChar(&s, ':');
+    UI_Str_PutUInt(&s, total_sec % 60UL, 2U);
+    u8g2_SetFont(u, MID_FONT);
+    width = (int16_t)u8g2_GetStrWidth(u, UI_Str_Get(&s));
+    u8g2_DrawStr(u, ((int16_t)UI_SCREEN_W - width) / 2, 40, UI_Str_Get(&s));
+
+    UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
+    UI_Str_PutChar(&s, '.');
+    UI_Str_PutUInt(&s, (ms / 10UL) % 100UL, 2U);
+    u8g2_SetFont(u, u8g2_font_6x10_tf);
+    u8g2_DrawStr(u, 91, 51, UI_Str_Get(&s));
+}
+
 static void DrawStopwatch(const Frame *f)
 {
     u8g2_t *u = f->u;
 
     UI_Gfx_Header(u, "STOPWATCH", f->pw.percent, f->pw.charging);
-    DrawBigTime(u, s_sw.elapsed_ms);
+    DrawStopwatchTime(u, s_sw.elapsed_ms);
     u8g2_SetFont(u, u8g2_font_5x7_tf);
     if (s_sw.lap_count >= 2U)
     {
@@ -817,7 +929,6 @@ static void DrawStopwatch(const Frame *f)
 
 static void OnStopwatch(UI_Event e, uint32_t now)
 {
-    (void)now;
     switch (e)
     {
     case UI_EVENT_PRESS_SHORT:
@@ -840,6 +951,21 @@ static void OnStopwatch(UI_Event e, uint32_t now)
             {
                 s_sw.lap_count++;
             }
+        }
+        break;
+    case UI_EVENT_PRESS_LONG:
+        if ((s_sw.state == RUN_RUNNING) || (s_sw.elapsed_ms > 0U) || (s_sw.lap_count > 0U))
+        {
+            s_sw.state = RUN_IDLE;
+            s_sw.elapsed_ms = 0U;
+            s_sw.last_ms = now;
+            s_sw.lap_count = 0U;
+            s_sw.lap_ms[0] = 0U;
+            s_sw.lap_ms[1] = 0U;
+        }
+        else
+        {
+            GoTo(SCR_MENU);
         }
         break;
     default:
@@ -1211,6 +1337,8 @@ static uint8_t SettingValue(uint8_t item)
         return (UI_Flash.temperature_on_clock != 0U);
     case ST_CHIME:
         return (UI_Flash.chime_enabled != 0U);
+    case ST_LIFE_LED:
+        return (UI_Flash.life_led_enabled != 0U);
     default:
         return 0U;
     }
@@ -1252,6 +1380,9 @@ static void SettingApply(uint8_t item, uint8_t v)
         break;
     case ST_CHIME:
         UI_Flash.chime_enabled = v;
+        break;
+    case ST_LIFE_LED:
+        UI_Flash.life_led_enabled = v;
         break;
     default:
         break;
@@ -1519,7 +1650,11 @@ static void DrawReset(const Frame *f)
 
 static void OnReset(UI_Event e, uint32_t now)
 {
-    if (e == UI_EVENT_PRESS_SHORT)
+    if (e == UI_EVENT_PRESS_LONG)
+    {
+        GoTo(SCR_SETTINGS);
+    }
+    else if (e == UI_EVENT_PRESS_SHORT)
     {
         ResetToDefaults();
         UI_Out.factory_reset = 1U;
@@ -1581,6 +1716,8 @@ static const ScreenOps k_screens[SCR_COUNT] = {
     [SCR_ABOUT] = {OnAbout, DrawAbout},
     [SCR_RESET] = {OnReset, DrawReset},
     [SCR_RING] = {OnRing, DrawRing},
+    [SCR_POWER] = {OnPower, DrawPower},
+    [SCR_FLASHLIGHT] = {OnFlashlight, DrawFlashlight},
 };
 
 static void SetDefaultAlarms(void)
@@ -1607,6 +1744,7 @@ static void ResetToDefaults(void)
     UI_Flash.hour_24_mode = 1U;
     UI_Flash.temperature_on_clock = 1U;
     UI_Flash.chime_enabled = 1U;
+    UI_Flash.life_led_enabled = 0U;
     UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
     UI_Flash.xmas_day = UI_XMAS_DEFAULT_DAY;
     SetDefaultAlarms();
@@ -1642,6 +1780,8 @@ static void ClearOutputs(void)
     UI_Out.rtc_changed = 0U;
     UI_Out.factory_reset = 0U;
     UI_Out.buzzer = UI_BEEP_SILENT;
+    UI_Out.power_command = UI_POWER_COMMAND_NONE;
+    UI_Out.led_state = 0U;
     UI_Out.rtc_hour = 0U;
     UI_Out.rtc_minute = 0U;
     UI_Out.rtc_second = 0U;
@@ -1685,6 +1825,7 @@ void UI_App_Init(u8g2_t *display)
     UI_Flash.hour_24_mode = (UI_Flash.hour_24_mode != 0U);
     UI_Flash.temperature_on_clock = (UI_Flash.temperature_on_clock != 0U);
     UI_Flash.chime_enabled = (UI_Flash.chime_enabled != 0U);
+    UI_Flash.life_led_enabled = (UI_Flash.life_led_enabled == 1U) ? 1U : 0U;
     if ((UI_Flash.xmas_month < 1U) || (UI_Flash.xmas_month > 12U))
     {
         UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
@@ -1699,8 +1840,10 @@ void UI_App_Init(u8g2_t *display)
 
     s_display = display;
     s_screen = SCR_CLOCK;
+    s_awake = false;
     s_dirty = true;
     s_last_frame = 0U;
+    s_boot_start = 0U;
     UI_TickMs = 0U;
     s_last_activity = 0U;
     s_menu_sel = s_timer_sel = s_alarm_sel = s_settings_sel = 0U;
@@ -1708,9 +1851,16 @@ void UI_App_Init(u8g2_t *display)
     s_sw.state = RUN_IDLE;
     s_sw.elapsed_ms = 0U;
     s_sw.lap_count = 0U;
+    s_power_sel = 0U;
+    s_flashlight_on = false;
     s_ring = RING_NONE;
     s_snow_until = 0U;
     s_toast_until = 0U;
+    if (s_display != 0)
+    {
+        u8g2_SetPowerSave(s_display, 1U);
+    }
+    UI_Out.led_state = 0U;
 }
 
 void UI_App_Exit(void)
@@ -1725,6 +1875,44 @@ void UI_App_Exit(void)
 void UI_Tick_1ms_ISR(void)
 {
     UI_TickMs++;
+}
+
+static void WakeDisplay(uint32_t now)
+{
+    s_awake = true;
+    s_screen = SCR_CLOCK;
+    s_boot_start = now;
+    s_last_activity = now;
+    s_dirty = true;
+    UI_Out.power_command = UI_POWER_COMMAND_ON;
+    u8g2_SetPowerSave(s_display, 0U);
+}
+
+static void UpdateLed(uint32_t now)
+{
+    if (!s_awake)
+    {
+        UI_Out.led_state = 0U;
+    }
+    else if (s_flashlight_on)
+    {
+        UI_Out.led_state = 1U;
+    }
+    else if (UI_Flash.life_led_enabled != 0U)
+    {
+        if ((s_ring != RING_NONE) || (UI_In.has_notification != 0U))
+        {
+            UI_Out.led_state = ((now % 200UL) < 100UL) ? 1U : 0U;
+        }
+        else
+        {
+            UI_Out.led_state = (((now / 500UL) & 1UL) == 0UL) ? 1U : 0U;
+        }
+    }
+    else
+    {
+        UI_Out.led_state = 0U;
+    }
 }
 
 /* ========================================================================== */
@@ -1800,18 +1988,6 @@ static void HandleEvent(UI_Event e, uint32_t now)
     {
         s_screen = SCR_CLOCK;
     }
-    if (e == UI_EVENT_PRESS_LONG)
-    {
-        if (s_ring != RING_NONE)
-        {
-            StopRing();
-        }
-        else
-        {
-            GoTo(SCR_CLOCK);
-        }
-        return;
-    }
     k_screens[s_screen].on_event(e, now);
     s_dirty = true;
 }
@@ -1852,7 +2028,7 @@ static void Render(uint32_t now)
 
     u8g2_ClearBuffer(s_display);
     UI_DBG(5U);
-    if (now < UI_BOOT_MS)
+    if ((uint32_t)(now - s_boot_start) < UI_BOOT_MS)
     {
         u8g2_SetFont(s_display, u8g2_font_6x10_tf);
         u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, "Snow Globe Clock")) / 2, 29, "Snow Globe Clock");
@@ -1893,6 +2069,16 @@ void UI_App_Task(void)
     UI_App_DebugAlarm = UI_In.alarm_triggered;
     UI_DBG(2U);
 
+    if (!s_awake)
+    {
+        if (e != UI_EVENT_PRESS_LONG)
+        {
+            return;
+        }
+        WakeDisplay(now);
+        e = UI_EVENT_NONE;
+    }
+
     if (UI_In.alarm_triggered != 0U)
     { /* 闹钟触发：优先级最高 */
         uint8_t id = UI_In.alarm_id;
@@ -1901,7 +2087,7 @@ void UI_App_Task(void)
         UI_Out.alarm_id = id;
         StartRing(RING_ALARM, now);
     }
-    else if ((e != UI_EVENT_NONE) && (now >= UI_BOOT_MS))
+    else if ((e != UI_EVENT_NONE) && ((uint32_t)(now - s_boot_start) >= UI_BOOT_MS))
     {
         HandleEvent(e, now);
     }
@@ -1911,12 +2097,18 @@ void UI_App_Task(void)
     }
     UI_DBG(3U);
 
-    if (now >= UI_BOOT_MS)
+    if ((uint32_t)(now - s_boot_start) >= UI_BOOT_MS)
     {
         UpdateSubmenuTimeout(now);
     }
     UpdateBackground(now);
+    UpdateLed(now);
     UI_DBG(4U);
+
+    if (!s_awake)
+    {
+        return;
+    }
 
     if ((!s_dirty) && ((uint32_t)(now - s_last_frame) < UI_FRAME_MS))
     {

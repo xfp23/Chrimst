@@ -22,7 +22,7 @@ void OSAL_Init(void)
   MicroOS_AddTask(OSAL_TASK_SYSRELAY, "SysRelay", OSAL_TASK_SysRelay, NULL, OS_MS_TICKS(1));
   MicroOS_AddTask(OSAL_TASK_APP, "Application", OSAL_Task_UserApp, NULL, OS_MS_TICKS(10));
   // MicroOS_AddTask(OSAL_TASK_BATSTA,"BatSta",OSAL_Task_BatSta,NULL,OS_MS_TICKS(1000));
-  MicroOS_AddTask(OSAL_TASK_LIFE, "Life", OSAL_Task_Life, NULL, OS_MS_TICKS(500));
+//  MicroOS_AddTask(OSAL_TASK_LIFE, "Life", OSAL_Task_Life, NULL, OS_MS_TICKS(500));
 	MicroOS_AddTask(OSAL_TASK_RTC, "RTC", OSAL_Task_Rtc, &UserApp.Rtc, OS_MS_TICKS(700));
 
 

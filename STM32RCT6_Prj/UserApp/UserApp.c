@@ -36,7 +36,7 @@ void UserApp_TimerHandler(void)
     UI_In.rtc_second = UserApp.Rtc.sec;
     UI_In.rtc_day = UserApp.Rtc.day;
     UI_In.rtc_month = UserApp.Rtc.mon;
-    UI_In.rtc_year = UserApp.Rtc.year;
+    UI_In.rtc_year = 2000U + UserApp.Rtc.year;
     UI_In.battery_charging = UserApp.sensor.charge_sta;
     UI_In.battery_full = UserApp.sensor.charge_full;
     UI_In.battery_voltage = UserApp.sensor.bat_vol.value;
@@ -71,6 +71,8 @@ void UserApp_TimerHandler(void)
     {
         Bsp_Rtc_SetAlarm(UI_Out.alarm_id,UI_Flash.alarms[UI_Out.alarm_id].hour,UI_Flash.alarms[UI_Out.alarm_id].minute,UI_Flash.alarms[UI_Out.alarm_id].second,UI_Flash.alarms[UI_Out.alarm_id].repeat);
     }
+		
+		LIFE_LED_CTR(UI_Out.led_state);
 
     if(UI_Out.rtc_changed)
     {

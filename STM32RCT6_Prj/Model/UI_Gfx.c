@@ -148,6 +148,19 @@ static void DrawGear(u8g2_t *u, int16_t x, int16_t y)
     u8g2_DrawBox(u, cx + 7,  cy + 7,  5, 5);
 }
 
+static void DrawPowerIcon(u8g2_t *u, int16_t x, int16_t y)
+{
+    u8g2_DrawCircle(u, x + 16, y + 17, 10, U8G2_DRAW_ALL);
+    u8g2_DrawVLine(u, x + 16, y + 1, 15);
+}
+
+static void DrawFlashlightIcon(u8g2_t *u, int16_t x, int16_t y)
+{
+    u8g2_DrawFrame(u, x + 11, y + 5, 10, 8);
+    u8g2_DrawBox(u, x + 13, y + 13, 6, 12);
+    u8g2_DrawHLine(u, x + 12, y + 26, 8);
+}
+
 void UI_Gfx_MenuIcon(u8g2_t *u, uint8_t index, int16_t x, int16_t y)
 {
     switch (index) {
@@ -157,6 +170,8 @@ void UI_Gfx_MenuIcon(u8g2_t *u, uint8_t index, int16_t x, int16_t y)
     case 3U: UI_Gfx_AlarmClock(u, x, y); break;
     case 4U: DrawBatteryIcon(u, x, y);   break;
     case 5U: DrawGear(u, x, y);          break;
+    case 6U: DrawPowerIcon(u, x, y);     break;
+    case 7U: DrawFlashlightIcon(u, x, y); break;
     default: break;
     }
 }

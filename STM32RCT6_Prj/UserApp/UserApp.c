@@ -98,9 +98,28 @@ void UserApp_TimerHandler(void)
     {
         MicroBuzzer_SetAction(MgrBuzzer_buz0,100,100,60);
     }
+
+    if(UI_Out.power_command == UI_POWER_COMMAND_SHUTDOWN) // 关机
+    {
+        UserApp_Termination();
+
+    } else if(UI_Out.power_command == UI_POWER_COMMAND_STANDBY) // 待机
+    {
+       MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
+        MicroOS_SuspendTask(OSAL_TASK_RTC);
+        MicroOS_OSTimer_Stop(OSAL_OSTIMER_MIDDLE);
+        MicroOS_SuspendTask(OSAL_TASK_BATSTA);
+    } else if(UI_Out.power_command == UI_POWER_COMMAND_ON) // 开机
+    {
+        MicroOS_TriggerEvent(OSAL_EVENT_POWERON);
+    }
 }
 
 void UserApp_Termination(void)
 {
+   MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
+    MicroOS_SuspendTask(OSAL_TASK_RTC);
+    MicroOS_SuspendTask(OSAL_TASK_BATSTA);
+    MicroOS_OSTimer_Stop(OSAL_OSTIMER_MIDDLE);
     MicroOS_TriggerEvent(OSAL_EVENT_SLEEP);
 }

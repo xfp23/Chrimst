@@ -41,4 +41,6 @@ extern uint32_t Bsp_Pwm_GetFreq(uint8_t Instance);
 #endif
 
 #endif
+
 #endif
+

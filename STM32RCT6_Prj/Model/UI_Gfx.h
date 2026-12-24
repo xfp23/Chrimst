@@ -19,6 +19,8 @@ void UI_Gfx_Bell(u8g2_t *u, int16_t x, int16_t y);
 void UI_Gfx_Tree(u8g2_t *u, int16_t x, int16_t y);
 void UI_Gfx_AlarmClock(u8g2_t *u, int16_t x, int16_t y);
 void UI_Gfx_MenuIcon(u8g2_t *u, uint8_t index, int16_t x, int16_t y);
+u8g2_uint_t UI_Gfx_DrawText(u8g2_t *u, int16_t x, int16_t baseline, const char *text);
+int16_t UI_Gfx_GetTextWidth(u8g2_t *u, const char *text);
 
 /** 标题栏：左侧标题、右侧电池、下方分隔线。 */
 void UI_Gfx_Header(u8g2_t *u, const char *title, uint8_t battery_percent, bool charging);

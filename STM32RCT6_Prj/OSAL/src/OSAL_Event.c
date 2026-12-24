@@ -10,9 +10,6 @@ void OSAL_Event_Adc(void *param)
 
     Ntc_CalTempture(&MgrNtc_PcbTemp, p->pcb_temp.adc, &p->pcb_temp.value);
 
-    p->charge_full = !(CHARGESTANDBY_READ());
-    p->charge_sta = !(CHARGING_READ());
-
     p->bat_percen = (p->bat_vol.value / 4.2) * 100;
 }
 
@@ -23,6 +20,9 @@ void OSAL_Event_Sleep(void *param)
     UserApp_Termination();
 
     // 关闭底层的东西，然后进入休眠啥的
+    Bsp_Adc_Stop(0);
+    OLED_Clear();
+    OLED_DisPlay_Off();
 }
 
 void OSAL_Event_ChangeFlash(void *param)
@@ -30,4 +30,18 @@ void OSAL_Event_ChangeFlash(void *param)
     (void)param;
 
     Bsp_Flash_WriteDflash(0, (const uint8_t *)&UI_Flash, sizeof(UI_FlashParams));
+}
+
+void OSAL_Event_PowerOn(void *param)
+{
+    (void)param;
+    Bsp_Adc_Start(0);
+//    OLED_Init();
+//    OLED_ColorTurn(0);   // 0正常显示，1 反色显示
+//    OLED_DisplayTurn(0); // 0正常显示 1 屏幕翻转显示
+    OLED_DisPlay_On();
+    MicroOS_ResumeTask(OSAL_TASK_MIDDLEWARE);
+    MicroOS_ResumeTask(OSAL_TASK_RTC);
+    MicroOS_ResumeTask(OSAL_TASK_BATSTA);
+    MicroOS_OSTimer_Start(OSAL_OSTIMER_MIDDLE);
 }

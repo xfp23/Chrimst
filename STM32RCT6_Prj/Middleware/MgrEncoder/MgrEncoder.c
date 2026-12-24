@@ -9,7 +9,7 @@ static void enc_up_cb(void *param)
 
     static uint8_t trigger_cnt = 0;
 
-    if (trigger_cnt++ < 2)
+    if (trigger_cnt++ < 1)
     {
         return;
     }
@@ -28,7 +28,7 @@ static void enc_down_cb(void *param)
     (void)param;
     static uint8_t trigger_cnt = 0;
 
-    if (trigger_cnt++ < 2)
+    if (trigger_cnt++ < 1)
     {
         return;
     }

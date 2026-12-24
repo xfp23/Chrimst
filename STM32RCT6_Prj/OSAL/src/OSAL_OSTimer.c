@@ -4,11 +4,12 @@
 void OSAL_OSTimer_SysTick(void *args)
 {
     (void)args;
-    Middleware_TickHandler();
+    MgrKey_TickHandler();
 }
 
-void OSAL_OSTimer_UiTick(void *args)
+void OSAL_OSTimer_MiddleTick(void *args)
 {
   (void)args;
   UI_Tick_1ms_ISR();
+  Middleware_TickHandler();
 }

@@ -18,7 +18,6 @@ void Middleware_TickHandler(void)
    MgrModbusSlave_TickHandler();
    MgrBuzzer_TickHandler();
    MgrEncoder_TickHandler();
-   MgrKey_TickHandler();
 }
 
 void Middleware_TimerHandler(void)
@@ -27,5 +26,4 @@ void Middleware_TimerHandler(void)
    MgrBuzzer_TimerHandler();
    MgrEncoder_TimerHandler();
    MgrFilter_TimerHandler();
-   MgrKey_TimerHandler();
 }

@@ -1,6 +1,7 @@
 
 #include "UI_Gfx.h"
 #include "UI_Config.h"
+#include "UI_CjkFont.h"
 
 /* 雪花：三条主轴端点偏移，及每个端点两侧的小枝偏移（预先算好，避免 sinf/cosf） */
 typedef struct { int8_t dx, dy; int8_t branch[4][2]; } FlakeAxis;
@@ -12,8 +13,160 @@ static const FlakeAxis k_flake[3] = {
 
 #define HEADER_H        12
 #define LIST_ROWS       4U
-#define LIST_Y0         23
-#define LIST_ROW_H      10
+#define LIST_Y0         25
+#define LIST_ROW_H      12
+
+static uint16_t NextCodepoint(const uint8_t **text)
+{
+    const uint8_t *p = *text;
+    uint16_t codepoint;
+
+    if (p[0] < 0x80U)
+    {
+        *text = p + 1;
+        return p[0];
+    }
+    if (((p[0] & 0xF0U) == 0xE0U) && (p[1] != 0U) && (p[2] != 0U) &&
+        ((p[1] & 0xC0U) == 0x80U) && ((p[2] & 0xC0U) == 0x80U))
+    {
+        codepoint = (uint16_t)(((uint16_t)(p[0] & 0x0FU) << 12) |
+                               ((uint16_t)(p[1] & 0x3FU) << 6) |
+                               (uint16_t)(p[2] & 0x3FU));
+        *text = p + 3;
+        return codepoint;
+    }
+    *text = p + 1;
+    return (uint16_t)'?';
+}
+
+static int16_t FindCjkGlyph(uint16_t codepoint)
+{
+    uint16_t low = 0U;
+    uint16_t high = UI_CJK_GLYPH_COUNT;
+
+    while (low < high)
+    {
+        uint16_t mid = (uint16_t)(low + (high - low) / 2U);
+        if (UI_CJK_CODEPOINTS[mid] < codepoint)
+        {
+            low = (uint16_t)(mid + 1U);
+        }
+        else
+        {
+            high = mid;
+        }
+    }
+    return ((low < UI_CJK_GLYPH_COUNT) && (UI_CJK_CODEPOINTS[low] == codepoint))
+               ? (int16_t)low
+               : -1;
+}
+
+static uint8_t CjkGlyphSize(const u8g2_t *u)
+{
+    return (u->font_info.max_char_height <= 7) ? 10U : 12U;
+}
+
+u8g2_uint_t UI_Gfx_DrawText(u8g2_t *u, int16_t x, int16_t baseline, const char *text)
+{
+    const uint8_t *p = (const uint8_t *)text;
+    uint8_t size = CjkGlyphSize(u);
+
+    if (text == 0)
+    {
+        return (u8g2_uint_t)x;
+    }
+    while (*p < 0x80U)
+    {
+        if (*p == 0U)
+        {
+            return u8g2_DrawStr(u, (u8g2_uint_t)x, (u8g2_uint_t)baseline, text);
+        }
+        p++;
+    }
+    p = (const uint8_t *)text;
+    while (*p != 0U)
+    {
+        uint16_t codepoint = NextCodepoint(&p);
+        int16_t glyph_index;
+
+        if (codepoint < 0x80U)
+        {
+            int8_t advance = u8g2_GetGlyphWidth(u, codepoint);
+            u8g2_DrawGlyph(u, (u8g2_uint_t)x, (u8g2_uint_t)baseline, codepoint);
+            x = (int16_t)(x + advance);
+            continue;
+        }
+
+        glyph_index = FindCjkGlyph(codepoint);
+        if (glyph_index < 0)
+        {
+            int8_t advance = u8g2_GetGlyphWidth(u, (uint16_t)'?');
+            u8g2_DrawGlyph(u, (u8g2_uint_t)x, (u8g2_uint_t)baseline, (uint16_t)'?');
+            x = (int16_t)(x + advance);
+            continue;
+        }
+
+        {
+            const uint8_t *bitmap = (size == 10U)
+                                        ? UI_CJK_BITMAP10[glyph_index]
+                                        : UI_CJK_BITMAP12[glyph_index];
+            uint8_t row;
+            uint8_t col;
+            int16_t top = (int16_t)(baseline - size + 1);
+            for (row = 0U; row < size; row++)
+            {
+                for (col = 0U; col < size; col++)
+                {
+                    uint16_t bit = (uint16_t)row * size + col;
+                    if ((bitmap[bit / 8U] & (uint8_t)(0x80U >> (bit % 8U))) != 0U)
+                    {
+                        u8g2_DrawPixel(u, (u8g2_uint_t)(x + col), (u8g2_uint_t)(top + row));
+                    }
+                }
+            }
+            x = (int16_t)(x + size);
+        }
+    }
+    return (u8g2_uint_t)x;
+}
+
+int16_t UI_Gfx_GetTextWidth(u8g2_t *u, const char *text)
+{
+    const uint8_t *p = (const uint8_t *)text;
+    int16_t width = 0;
+    uint8_t size = CjkGlyphSize(u);
+
+    if (text == 0)
+    {
+        return 0;
+    }
+    while (*p < 0x80U)
+    {
+        if (*p == 0U)
+        {
+            return (int16_t)u8g2_GetStrWidth(u, text);
+        }
+        p++;
+    }
+    p = (const uint8_t *)text;
+    while (*p != 0U)
+    {
+        uint16_t codepoint = NextCodepoint(&p);
+        if (codepoint < 0x80U)
+        {
+            width = (int16_t)(width + u8g2_GetGlyphWidth(u, codepoint));
+        }
+        else if (FindCjkGlyph(codepoint) >= 0)
+        {
+            width = (int16_t)(width + size);
+        }
+        else
+        {
+            width = (int16_t)(width + u8g2_GetGlyphWidth(u, (uint16_t)'?'));
+        }
+    }
+    return width;
+}
 
 uint8_t UI_Gfx_BatteryBars(uint8_t percent)
 {
@@ -178,8 +331,8 @@ void UI_Gfx_MenuIcon(u8g2_t *u, uint8_t index, int16_t x, int16_t y)
 
 void UI_Gfx_Header(u8g2_t *u, const char *title, uint8_t battery_percent, bool charging)
 {
-    u8g2_SetFont(u, u8g2_font_6x10_tf);
-    u8g2_DrawStr(u, 2, 9, title);
+    u8g2_SetFont(u, u8g2_font_5x7_tf);
+    UI_Gfx_DrawText(u, 2, 9, title);
     UI_Gfx_Battery(u, 104, 0, battery_percent, charging);
     u8g2_DrawHLine(u, 0, HEADER_H - 1, UI_SCREEN_W);
 }
@@ -192,10 +345,10 @@ void UI_Gfx_List(u8g2_t *u, const char *const *items, uint8_t count, uint8_t top
     for (i = 0U; (i < LIST_ROWS) && ((uint8_t)(top + i) < count); i++) {
         int16_t y = (int16_t)(LIST_Y0 + (int16_t)i * LIST_ROW_H);
         if ((uint8_t)(top + i) == selected) {
-            u8g2_DrawBox(u, 0, y - 7, UI_SCREEN_W, 9);
+            u8g2_DrawBox(u, 0, y - 11, UI_SCREEN_W, 12);
             u8g2_SetDrawColor(u, 0);
         }
-        u8g2_DrawStr(u, 3, y, items[top + i]);
+        UI_Gfx_DrawText(u, 3, y, items[top + i]);
         u8g2_SetDrawColor(u, 1);
     }
     if (count > LIST_ROWS) {
@@ -210,6 +363,6 @@ void UI_Gfx_Banner(u8g2_t *u, const char *text, bool small_font)
     u8g2_DrawBox(u, 0, 54, UI_SCREEN_W, 10);
     u8g2_SetDrawColor(u, 0);
     u8g2_SetFont(u, small_font ? u8g2_font_4x6_tf : u8g2_font_5x7_tf);
-    u8g2_DrawStr(u, 2, 62, text);
+    UI_Gfx_DrawText(u, 2, 63, text);
     u8g2_SetDrawColor(u, 1);
 }

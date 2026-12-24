@@ -115,7 +115,7 @@ typedef struct
 } TimeEdit;
 
 #define MENU_COUNT 8U
-#define SETTINGS_COUNT 10U
+#define SETTINGS_COUNT 11U
 #define STOPWATCH_MAX_MS 359999990UL /* 99:59:59.99 */
 #define BIG_FONT u8g2_font_logisoso32_tf
 #define MID_FONT u8g2_font_logisoso16_tf
@@ -130,27 +130,166 @@ enum
     ST_TEMP,
     ST_CHIME,
     ST_LIFE_LED,
+    ST_LANGUAGE,
     ST_RESET,
     ST_ABOUT
 };
 
 static const char *const k_menu[MENU_COUNT] = {
-    "Timer", "Stopwatch", "Xmas", "Alarm", "Status", "Settings", "Power", "Flashlight"};
+    "\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", "\xE7\xA7\x92\xE8\xA1\xA8", "\xE5\x9C\xA3\xE8\xAF\x9E", "\xE9\x97\xB9\xE9\x92\x9F", "\xE7\x8A\xB6\xE6\x80\x81", "\xE8\xAE\xBE\xE7\xBD\xAE", "\xE7\x94\xB5\xE6\xBA\x90", "\xE6\x89\x8B\xE7\x94\xB5\xE7\xAD\x92"};
 static const char *const k_settings[SETTINGS_COUNT] = {
+    "\xE6\x97\xB6\xE9\x97\xB4\xE6\x97\xA5\xE6\x9C\x9F", "\xE6\x81\xAF\xE5\xB1\x8F\xE6\x97\xB6\xE9\x97\xB4", "\xE6\x8C\x89\xE9\x94\xAE\xE9\x9F\xB3", "\xE6\x91\x87\xE5\x8A\xA8\xE9\xA3\x98\xE9\x9B\xAA", "24" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6",
+    "\xE6\x98\xBE\xE7\xA4\xBA\xE6\xB8\xA9\xE5\xBA\xA6", "\xE6\x95\xB4\xE7\x82\xB9\xE6\x8A\xA5\xE6\x97\xB6", "\xE7\x8A\xB6\xE6\x80\x81\xE7\x81\xAF", "\xE4\xB8\xAD" "/EN", "\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "\xE5\x85\xB3\xE4\xBA\x8E"};
+static const char *const k_presets[UI_TIMER_PRESETS] = {"5" "\xE5\x88\x86\xE9\x92\x9F", "10" "\xE5\x88\x86\xE9\x92\x9F", "15" "\xE5\x88\x86\xE9\x92\x9F", "20" "\xE5\x88\x86\xE9\x92\x9F", "30" "\xE5\x88\x86\xE9\x92\x9F", "50" "\xE5\x88\x86\xE9\x92\x9F", "\xE8\x87\xAA\xE5\xAE\x9A\xE4\xB9\x89"};
+static const char *const k_presets_en[UI_TIMER_PRESETS] = {"5 min", "10 min", "15 min", "20 min", "30 min", "50 min", "Custom"};
+static const char *const k_settings_en[SETTINGS_COUNT] = {
     "Time & Date", "Screen off", "Key beep", "Shake snow", "24h mode",
-    "Temp on clock", "Chime", "Life LED", "Factory reset", "About"};
-static const char *const k_presets[UI_TIMER_PRESETS] = {"5 min", "10 min", "15 min", "20 min", "30 min", "50 min", "Custom"};
-static const char *const k_power_options[2] = {"Shutdown", "Standby"};
+    "Temp on clock", "Hourly chime", "Life LED", "Language", "Factory reset", "About"};
+static const char *const k_power_options[3] = {"\xE5\x85\xB3\xE6\x9C\xBA", "\xE5\xBE\x85\xE6\x9C\xBA", "\xE9\x87\x8D\xE5\x90\xAF"};
+static const char *const k_power_options_en[3] = {"Shutdown", "Standby", "Restart"};
+static const char *const k_language_options[2] = {"CN", "EN"};
+static const char *const k_language_options_en[2] = {"Chinese", "English"};
 static const uint8_t k_preset_min[6] = {5U, 10U, 15U, 20U, 30U, 50U};
-static const char *const k_weekday[8] = {"---", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
-static const char *const k_month[13] = {"---", "January", "February", "March", "April", "May", "June",
-                                        "July", "August", "September", "October", "November", "December"};
-static const char *const k_on_off[2] = {"Off", "On"};
-static const char *const k_hour_mode[2] = {"12 hour", "24 hour"};
-static const char *const k_screen_off[4] = {"10 sec", "30 sec", "60 sec", "Always"};
+static const char *const k_weekday[8] = {"---", "\xE5\x91\xA8\xE6\x97\xA5", "\xE5\x91\xA8\xE4\xB8\x80", "\xE5\x91\xA8\xE4\xBA\x8C", "\xE5\x91\xA8\xE4\xB8\x89", "\xE5\x91\xA8\xE5\x9B\x9B", "\xE5\x91\xA8\xE4\xBA\x94", "\xE5\x91\xA8\xE5\x85\xAD"};
+static const char *const k_weekday_en[8] = {"---", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"};
+static const char *const k_month[13] = {"---", "1" "\xE6\x9C\x88", "2" "\xE6\x9C\x88", "3" "\xE6\x9C\x88", "4" "\xE6\x9C\x88", "5" "\xE6\x9C\x88", "6" "\xE6\x9C\x88",
+                                        "7" "\xE6\x9C\x88", "8" "\xE6\x9C\x88", "9" "\xE6\x9C\x88", "10" "\xE6\x9C\x88", "11" "\xE6\x9C\x88", "12" "\xE6\x9C\x88"};
+static const char *const k_month_en[13] = {"---", "Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"};
+static const char *const k_on_off[2] = {"\xE5\x85\xB3\xE9\x97\xAD", "\xE5\xBC\x80\xE5\x90\xAF"};
+static const char *const k_on_off_en[2] = {"Off", "On"};
+static const char *const k_hour_mode[2] = {"12" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6", "24" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6"};
+static const char *const k_hour_mode_en[2] = {"12 hour", "24 hour"};
+static const char *const k_screen_off[4] = {"10" "\xE7\xA7\x92", "30" "\xE7\xA7\x92", "60" "\xE7\xA7\x92", "\xE5\xB8\xB8\xE4\xBA\xAE"};
+static const char *const k_screen_off_en[4] = {"10 sec", "30 sec", "60 sec", "Always on"};
 static const uint16_t k_screen_off_s[4] = {10U, 30U, 60U, 0U};
-static const char *const k_repeat[3] = {"Once", "Daily", "Weekdays"};
+static const char *const k_repeat[3] = {"\xE5\x8D\x95\xE6\xAC\xA1", "\xE6\xAF\x8F\xE5\xA4\xA9", "\xE5\xB7\xA5\xE4\xBD\x9C\xE6\x97\xA5"};
+static const char *const k_repeat_en[3] = {"Once", "Daily", "Weekdays"};
 static const uint8_t k_days_in_month[13] = {0U, 31U, 29U, 31U, 30U, 31U, 30U, 31U, 31U, 30U, 31U, 30U, 31U};
+
+typedef struct
+{
+    const char *zh;
+    const char *en;
+} TextTranslation;
+
+static const TextTranslation k_translations[] = {
+    {"\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", "Timer"},
+    {"\xE7\xA7\x92\xE8\xA1\xA8", "Stopwatch"},
+    {"\xE5\x9C\xA3\xE8\xAF\x9E", "Xmas"},
+    {"\xE5\x9C\xA3\xE8\xAF\x9E\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", "Xmas Timer"},
+    {"\xE7\x8A\xB6\xE6\x80\x81", "Status"},
+    {"\xE8\xAE\xBE\xE7\xBD\xAE", "Settings"},
+    {"\xE7\x94\xB5\xE6\xBA\x90", "Power"},
+    {"\xE6\x89\x8B\xE7\x94\xB5\xE7\xAD\x92", "Flashlight"},
+    {"\xE8\x8F\x9C\xE5\x8D\x95", "Menu"},
+    {"\xE6\x97\xB6\xE9\x97\xB4\xE6\x97\xA5\xE6\x9C\x9F", "Time & Date"},
+    {"\xE6\x81\xAF\xE5\xB1\x8F\xE6\x97\xB6\xE9\x97\xB4", "Screen off"},
+    {"\xE6\x8C\x89\xE9\x94\xAE\xE9\x9F\xB3", "Key beep"},
+    {"\xE6\x91\x87\xE5\x8A\xA8\xE9\xA3\x98\xE9\x9B\xAA", "Shake snow"},
+    {"24" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6", "24h mode"},
+    {"\xE6\x98\xBE\xE7\xA4\xBA\xE6\xB8\xA9\xE5\xBA\xA6", "Temp on clock"},
+    {"\xE6\x95\xB4\xE7\x82\xB9\xE6\x8A\xA5\xE6\x97\xB6", "Hourly chime"},
+    {"\xE7\x8A\xB6\xE6\x80\x81\xE7\x81\xAF", "Life LED"},
+    {"\xE4\xB8\xAD" "/EN", "Language"},
+    {"\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "Factory reset"},
+    {"\xE5\x85\xB3\xE4\xBA\x8E", "About"},
+    {"\xE5\x85\xB3\xE6\x9C\xBA", "Shutdown"},
+    {"\xE5\xBE\x85\xE6\x9C\xBA", "Standby"},
+    {"\xE9\x87\x8D\xE5\x90\xAF", "Restart"},
+    {"\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6", "hour mode"},
+    {"\xE5\x9C\xA3\xE8\xAF\x9E\xE6\x97\xA5\xE6\x9C\x9F", "Xmas Date"},
+    {"\xE9\x9B\xAA\xE6\x99\xAF\xE6\x97\xB6\xE9\x92\x9F", "Snow Clock"},
+    {"\xE8\xAE\xBE\xE7\xBD\xAE\xE5\x88\x86\xE9\x92\x9F", "Set minutes"},
+    {"\xE8\xAE\xBE\xE7\xBD\xAE\xE7\xA7\x92\xE6\x95\xB0", "Set seconds"},
+    {"\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98", "Saved"},
+    {"\xE5\xB7\xB2\xE5\x8F\x96\xE6\xB6\x88", "Cancelled"},
+    {"\xE9\x97\xB9\xE9\x92\x9F\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98", "Alarm saved"},
+    {"\xE6\x97\xB6\xE9\x97\xB4\xE5\xB7\xB2\xE8\xAE\xBE\xE7\xBD\xAE", "Time set"},
+    {"\xE6\x81\xA2\xE5\xA4\x8D\xE5\xAE\x8C\xE6\x88\x90", "Defaults restored"},
+    {"\xE7\x94\xB5\xE9\x87\x8F\xE4\xBD\x8E", "LOW BATTERY"},
+    {"\xE5\x9C\xA3\xE8\xAF\x9E\xE5\xBF\xAB\xE4\xB9\x90!", "Merry Christmas!"},
+    {"\xE5\x9C\xA3\xE8\xAF\x9E\xE8\xBF\x98\xE6\x9C\x89", "Xmas in "},
+    {"\xE7\x9B\xAE\xE6\xA0\x87", "Target "},
+    {"\xE6\x97\xA5", " "},
+    {"\xE6\x9C\x88\xE4\xBB\xBD" " ", "Month "},
+    {"\xE6\x97\xA5\xE6\x9C\x9F" " ", "Day "},
+    {"\xE9\x97\xB9\xE9\x92\x9F", "Alarm"},
+    {"\xE5\xBC\x80", "On"},
+    {"\xE5\x85\xB3", "Off"},
+    {"\xE7\xBC\x96\xE8\xBE\x91\xE9\x97\xB9\xE9\x92\x9F", "Edit Alarm"},
+    {" " "\xE7\xAC\xAC", " #"},
+    {"/4" "\xE6\xAD\xA5", "/4"},
+    {"\xE5\xB0\x8F\xE6\x97\xB6" " ", "Hour "},
+    {"\xE5\x88\x86\xE9\x92\x9F" " ", "Min "},
+    {"\xE9\x87\x8D\xE5\xA4\x8D" " ", "Repeat "},
+    {"\xE5\x90\xAF\xE7\x94\xA8" " ", "Enabled "},
+    {"\xE8\xAE\xBE\xE5\xA4\x87\xE7\x8A\xB6\xE6\x80\x81", "Device Status"},
+    {"\xE7\x94\xB5\xE9\x87\x8F" " ", "Battery "},
+    {"\xE7\x8A\xB6\xE6\x80\x81" " ", "Status "},
+    {"\xE5\x85\x85\xE7\x94\xB5\xE4\xB8\xAD", "Charging"},
+    {"\xE5\xB7\xB2\xE5\x85\x85\xE6\xBB\xA1", "Full"},
+    {"\xE6\x9C\xAA\xE5\x85\x85\xE7\x94\xB5", "Not charging"},
+    {"\xE6\xB8\xA9\xE5\xBA\xA6" " ", "Temp "},
+    {"\xE8\xAE\xBE\xE7\xBD\xAE\xE6\x97\xB6\xE9\x97\xB4", "Set Time"},
+    {"\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88" " ", "Software "},
+    {"\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88" " ", "Hardware "},
+    {"\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4" "?", "Reset defaults?"},
+    {"\xE7\x9F\xAD\xE6\x8C\x89\xE7\xA1\xAE\xE8\xAE\xA4\xE6\x81\xA2\xE5\xA4\x8D", "Short: confirm reset"},
+    {"\xE9\x95\xBF\xE6\x8C\x89\xE8\xBF\x94\xE5\x9B\x9E", "Hold: go back"},
+    {"\xE6\x97\xB6\xE9\x97\xB4\xE5\x88\xB0", "Time is up"},
+    {"\xE9\x97\xB9\xE9\x92\x9F\xE5\x93\x8D", "Alarm ringing"},
+    {"\xE6\x8C\x89\xE9\x94\xAE\xE5\x81\x9C\xE6\xAD\xA2", "Press to stop"},
+    {"\xE5\xB8\xB8\xE4\xBA\xAE", "On"},
+    {"\xE5\x85\xB3\xE9\x97\xAD", "Off"},
+    {"\xE7\x9F\xAD\xE6\x8C\x89\xE5\x88\x87\xE6\x8D\xA2", "Click: toggle"},
+    {"\xE9\x95\xBF\xE6\x8C\x89\xE8\xBF\x94\xE5\x9B\x9E", "Hold: go back"},
+    {"\xE4\xBB\x8A\xE5\xA4\xA9", "Today"},
+    {"\xE5\xA4\xA9", " days"},
+    {"\xE5\x91\xA8\xE6\x97\xA5", "Sun"},
+    {"\xE5\x91\xA8\xE4\xB8\x80", "Mon"},
+    {"\xE5\x91\xA8\xE4\xBA\x8C", "Tue"},
+    {"\xE5\x91\xA8\xE4\xB8\x89", "Wed"},
+    {"\xE5\x91\xA8\xE5\x9B\x9B", "Thu"},
+    {"\xE5\x91\xA8\xE4\xBA\x94", "Fri"},
+    {"\xE5\x91\xA8\xE5\x85\xAD", "Sat"},
+};
+
+static bool IsEnglish(void) { return UI_Flash.language == 1U; }
+
+static bool TextEquals(const char *a, const char *b)
+{
+    while ((*a != '\0') && (*a == *b))
+    {
+        a++;
+        b++;
+    }
+    return (*a == '\0') && (*b == '\0');
+}
+
+static const char *LocalizeText(const char *text)
+{
+    uint8_t i;
+    if (!IsEnglish())
+    {
+        return text;
+    }
+    for (i = 0U; i < (uint8_t)(sizeof(k_translations) / sizeof(k_translations[0])); i++)
+    {
+        if (TextEquals(text, k_translations[i].zh))
+        {
+            return k_translations[i].en;
+        }
+    }
+    return text;
+}
+
+static void PutLocalized(UI_Str *s, const char *text) { UI_Str_Put(s, LocalizeText(text)); }
+
+#define UI_Str_Put(s, text) PutLocalized((s), (text))
+#define u8g2_DrawStr(u, x, y, text) UI_Gfx_DrawText((u), (int16_t)(x), (int16_t)(y), LocalizeText(text))
+#define u8g2_GetStrWidth(u, text) UI_Gfx_GetTextWidth((u), LocalizeText(text))
+#define UI_Gfx_Header(u, title, percent, charging) \
+    UI_Gfx_Header((u), LocalizeText(title), (percent), (charging))
 
 /* ========================================================================== */
 /* 模块状态                                                                    */
@@ -171,11 +310,13 @@ UI_FlashParams UI_Flash = {
     .chime_enabled = 1U,
     .xmas_month = UI_XMAS_DEFAULT_MON,
     .xmas_day = UI_XMAS_DEFAULT_DAY,
-    .life_led_enabled = 0U};
+    .life_led_enabled = 0U,
+    .language = 0U};
 
 static u8g2_t *s_display;
 static Screen s_screen;
 static bool s_awake;
+static bool s_shutdown;
 static bool s_dirty;
 static uint32_t s_last_frame;
 static uint32_t s_last_activity;
@@ -315,6 +456,69 @@ static void GoTo(Screen next)
     s_dirty = true;
 }
 
+static void ResetAppState(uint32_t now)
+{
+    s_screen = SCR_CLOCK;
+    s_awake = true;
+    s_shutdown = false;
+    s_dirty = true;
+    s_last_frame = 0U;
+    s_last_activity = now;
+    s_boot_start = now;
+
+    s_menu_sel = 0U;
+    s_timer_sel = 0U;
+    s_alarm_sel = 0U;
+    s_settings_sel = 0U;
+    s_value_sel = 0U;
+    s_power_sel = 0U;
+    s_flashlight_on = false;
+    s_edit_field = 0U;
+    s_edit_val = 0U;
+    s_time_edit.year = 0U;
+    s_time_edit.mon = 0U;
+    s_time_edit.day = 0U;
+    s_time_edit.hour = 0U;
+    s_time_edit.min = 0U;
+    s_time_edit.sec = 0U;
+    s_time_edit.field = 0U;
+    s_alarm_edit.hour = 0U;
+    s_alarm_edit.minute = 0U;
+    s_alarm_edit.second = 0U;
+    s_alarm_edit.repeat = 0U;
+    s_alarm_edit.enabled = 0U;
+    s_xmas_edit_mon = s_xmas_mon;
+    s_xmas_edit_day = s_xmas_day;
+
+    s_timer.state = RUN_IDLE;
+    s_timer.total_ms = 0U;
+    s_timer.remain_ms = 0U;
+    s_timer.last_ms = now;
+    s_sw.state = RUN_IDLE;
+    s_sw.elapsed_ms = 0U;
+    s_sw.last_ms = now;
+    s_sw.lap_ms[0] = 0U;
+    s_sw.lap_ms[1] = 0U;
+    s_sw.lap_count = 0U;
+
+    s_ring = RING_NONE;
+    s_ring_start = 0U;
+    s_ring_alarm_idx = 0U;
+    s_snow_until = 0U;
+    s_toast[0] = '\0';
+    s_toast_until = 0U;
+    UI_In.encoder_left = 0U;
+    UI_In.encoder_right = 0U;
+    UI_In.middle_key = 0U;
+    UI_In.vibration = 0U;
+    UI_Out.buzzer = UI_BEEP_SILENT;
+    UI_Out.led_state = 0U;
+    if (s_display != 0)
+    {
+        u8g2_SetPowerSave(s_display, 0U);
+    }
+}
+
 /** 把 "Label " + 数值 拼成一行并绘制。 */
 static void DrawLabelInt(u8g2_t *u, int16_t x, int16_t y, const char *label, uint32_t value, uint8_t digits)
 {
@@ -338,8 +542,25 @@ static uint8_t CopyNotification(char *dst, uint8_t cap)
     }
     while ((n < UI_NOTIFY_MAX_CHARS) && ((uint8_t)(n + 1U) < cap) && (p[n] != 0U))
     {
-        dst[n] = ((p[n] >= 32U) && (p[n] < 127U)) ? (char)p[n] : '?';
-        n++;
+        if ((p[n] >= 32U) && (p[n] < 127U))
+        {
+            dst[n] = (char)p[n];
+            n++;
+        }
+        else if (((p[n] & 0xF0U) == 0xE0U) && (p[n + 1U] != 0U) && (p[n + 2U] != 0U) &&
+                 ((p[n + 1U] & 0xC0U) == 0x80U) && ((p[n + 2U] & 0xC0U) == 0x80U) &&
+                 ((uint8_t)(n + 3U) <= UI_NOTIFY_MAX_CHARS) && ((uint8_t)(n + 3U) < cap))
+        {
+            dst[n] = (char)p[n];
+            dst[n + 1U] = (char)p[n + 1U];
+            dst[n + 2U] = (char)p[n + 2U];
+            n = (uint8_t)(n + 3U);
+        }
+        else
+        {
+            dst[n] = '?';
+            n++;
+        }
     }
     dst[n] = '\0';
     return n;
@@ -440,14 +661,14 @@ static void DrawClock(const Frame *f)
     /* 日期行 + 电池 + 通知铃铛 */
     u8g2_SetFont(u, u8g2_font_5x7_tf);
     UI_Str_Init(&s, line, (uint8_t)sizeof(line));
-    UI_Str_Put(&s, k_weekday[f->rtc.wday]);
-    UI_Str_PutChar(&s, ' ');
     UI_Str_PutUInt(&s, f->rtc.year, 4U);
     UI_Str_PutChar(&s, '-');
     UI_Str_PutUInt(&s, f->rtc.mon, 2U);
     UI_Str_PutChar(&s, '-');
     UI_Str_PutUInt(&s, f->rtc.day, 2U);
-    u8g2_DrawStr(u, 2, 7, UI_Str_Get(&s));
+    UI_Str_PutChar(&s, ' ');
+    UI_Str_Put(&s, k_weekday[f->rtc.wday]);
+    u8g2_DrawStr(u, 2, 9, UI_Str_Get(&s));
     UI_Gfx_Battery(u, 104, 0, f->pw.percent, f->pw.charging);
     if (UI_In.has_notification != 0U)
     {
@@ -491,7 +712,7 @@ static void DrawClock(const Frame *f)
         u8g2_DrawBox(u, 0, 54, UI_SCREEN_W, 10);
         u8g2_SetDrawColor(u, 0);
         u8g2_SetFont(u, u8g2_font_4x6_tf);
-        u8g2_DrawStr(u, 48, 62, "LOW BATTERY");
+        u8g2_DrawStr(u, 48, 63, "\xE7\x94\xB5\xE9\x87\x8F\xE4\xBD\x8E");
         u8g2_SetDrawColor(u, 1);
     }
     else
@@ -502,13 +723,13 @@ static void DrawClock(const Frame *f)
         UI_Str_Init(&s, line, (uint8_t)sizeof(line));
         if (days == 0U)
         {
-            UI_Str_Put(&s, "Merry Christmas!");
+            UI_Str_Put(&s, "\xE5\x9C\xA3\xE8\xAF\x9E\xE5\xBF\xAB\xE4\xB9\x90" "!");
         }
         else
         {
-            UI_Str_Put(&s, "Xmas in ");
+            UI_Str_Put(&s, "\xE5\x9C\xA3\xE8\xAF\x9E\xE8\xBF\x98\xE6\x9C\x89");
             UI_Str_PutUInt(&s, days, 1U);
-            UI_Str_Put(&s, (days == 1U) ? " day" : " days");
+            UI_Str_Put(&s, "\xE5\xA4\xA9");
         }
         u8g2_DrawStr(u, 0, 63, UI_Str_Get(&s));
         if (UI_Flash.temperature_on_clock != 0U)
@@ -544,7 +765,7 @@ static void DrawMenu(const Frame *f)
     uint8_t i;
     int16_t w;
 
-    UI_Gfx_Header(u, "MENU", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE8\x8F\x9C\xE5\x8D\x95", f->pw.percent, f->pw.charging);
     for (i = 0U; i < MENU_COUNT; i++)
     {
         int16_t x = (int16_t)(12U + ((UI_SCREEN_W - 24U) * i) / (MENU_COUNT - 1U));
@@ -617,8 +838,8 @@ static void OnMenu(UI_Event e, uint32_t now)
 
 static void DrawPower(const Frame *f)
 {
-    UI_Gfx_Header(f->u, "POWER", f->pw.percent, f->pw.charging);
-    UI_Gfx_List(f->u, k_power_options, 2U, 0U, s_power_sel);
+    UI_Gfx_Header(f->u, "\xE7\x94\xB5\xE6\xBA\x90", f->pw.percent, f->pw.charging);
+    UI_Gfx_List(f->u, IsEnglish() ? k_power_options_en : k_power_options, 3U, 0U, s_power_sel);
 }
 
 static void OnPower(UI_Event e, uint32_t now)
@@ -630,20 +851,32 @@ static void OnPower(UI_Event e, uint32_t now)
         GoTo(SCR_MENU);
         break;
     case UI_EVENT_ROTATE_CW:
-        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
+        s_power_sel = (uint8_t)((s_power_sel + 1U) % 3U);
         break;
     case UI_EVENT_ROTATE_CCW:
-        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
+        s_power_sel = (uint8_t)((s_power_sel + 2U) % 3U);
         break;
     case UI_EVENT_PRESS_SHORT:
-        UI_Out.power_command = (s_power_sel == 0U)
-                                   ? UI_POWER_COMMAND_SHUTDOWN
-                                   : UI_POWER_COMMAND_STANDBY;
         s_flashlight_on = false;
-        s_awake = false;
-        s_screen = SCR_CLOCK;
-        s_dirty = false;
-        u8g2_SetPowerSave(s_display, 1U);
+        if (s_power_sel == 0U)
+        {
+            UI_Out.power_command = UI_POWER_COMMAND_SHUTDOWN;
+            s_shutdown = true;
+            s_awake = false;
+            s_screen = SCR_CLOCK;
+            s_dirty = false;
+            u8g2_SetPowerSave(s_display, 1U);
+        }
+        else if (s_power_sel == 1U)
+        {
+            UI_Out.power_command = UI_POWER_COMMAND_STANDBY;
+            s_shutdown = false;
+            GoTo(SCR_CLOCK);
+        }
+        else
+        {
+            ResetAppState(now);
+        }
         break;
     default:
         break;
@@ -652,12 +885,13 @@ static void OnPower(UI_Event e, uint32_t now)
 
 static void DrawFlashlight(const Frame *f)
 {
-    static const char *const k_prompt = "Click: toggle  Hold: exit";
+    const char *k_prompt = IsEnglish() ? "Click: toggle  Hold: exit"
+                                        : "\xE7\x9F\xAD\xE6\x8C\x89\xE5\x88\x87\xE6\x8D\xA2" " " "\xE9\x95\xBF\xE6\x8C\x89\xE8\xBF\x94\xE5\x9B\x9E";
     int16_t prompt_width;
 
-    UI_Gfx_Header(f->u, "FLASHLIGHT", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(f->u, "\xE6\x89\x8B\xE7\x94\xB5\xE7\xAD\x92", f->pw.percent, f->pw.charging);
     u8g2_SetFont(f->u, u8g2_font_8x13B_tf);
-    u8g2_DrawStr(f->u, 44, 37, s_flashlight_on ? "ON" : "OFF");
+    u8g2_DrawStr(f->u, 52, 37, s_flashlight_on ? "\xE5\xB8\xB8\xE4\xBA\xAE" : "\xE5\x85\xB3\xE9\x97\xAD");
     u8g2_SetFont(f->u, u8g2_font_5x7_tf);
     prompt_width = (int16_t)u8g2_GetStrWidth(f->u, k_prompt);
     u8g2_DrawStr(f->u, ((int16_t)UI_SCREEN_W - prompt_width) / 2, 58, k_prompt);
@@ -685,8 +919,8 @@ static uint8_t ListTop(uint8_t sel) { return (sel < 4U) ? 0U : (uint8_t)(sel - 3
 
 static void DrawTimerList(const Frame *f)
 {
-    UI_Gfx_Header(f->u, "TIMER", f->pw.percent, f->pw.charging);
-    UI_Gfx_List(f->u, k_presets, UI_TIMER_PRESETS, ListTop(s_timer_sel), s_timer_sel);
+    UI_Gfx_Header(f->u, "\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", f->pw.percent, f->pw.charging);
+    UI_Gfx_List(f->u, IsEnglish() ? k_presets_en : k_presets, UI_TIMER_PRESETS, ListTop(s_timer_sel), s_timer_sel);
 }
 
 static void OnTimerList(UI_Event e, uint32_t now)
@@ -726,11 +960,11 @@ static void OnTimerList(UI_Event e, uint32_t now)
 static void DrawTimerEdit(const Frame *f)
 {
     u8g2_t *u = f->u;
-    UI_Gfx_Header(u, "TIMER", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_6x10_tf);
-    u8g2_DrawStr(u, 4, 28, (s_edit_field == 0U) ? "Set minutes" : "Set seconds");
-    DrawLabelInt(u, 4, 46, "Minutes ", s_time_edit.min, 2U);
-    DrawLabelInt(u, 4, 58, "Seconds ", s_time_edit.sec, 2U);
+    u8g2_DrawStr(u, 4, 28, (s_edit_field == 0U) ? "\xE8\xAE\xBE\xE7\xBD\xAE\xE5\x88\x86\xE9\x92\x9F" : "\xE8\xAE\xBE\xE7\xBD\xAE\xE7\xA7\x92\xE6\x95\xB0");
+    DrawLabelInt(u, 4, 46, "\xE5\x88\x86\xE9\x92\x9F" " ", s_time_edit.min, 2U);
+    DrawLabelInt(u, 4, 58, "\xE7\xA7\x92" " ", s_time_edit.sec, 2U);
     u8g2_DrawHLine(u, 4, (s_edit_field == 0U) ? 48 : 60, 62);
 }
 
@@ -810,7 +1044,7 @@ static void DrawTimerRun(const Frame *f)
     u8g2_t *u = f->u;
     uint32_t fill;
 
-    UI_Gfx_Header(u, "TIMER", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", f->pw.percent, f->pw.charging);
     if ((s_timer.state != RUN_PAUSED) || (((f->now / 500UL) & 1UL) == 0UL))
     { /* 暂停时数字闪烁 */
         DrawBigTime(u, s_timer.remain_ms);
@@ -913,7 +1147,7 @@ static void DrawStopwatch(const Frame *f)
 {
     u8g2_t *u = f->u;
 
-    UI_Gfx_Header(u, "STOPWATCH", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE7\xA7\x92\xE8\xA1\xA8", f->pw.percent, f->pw.charging);
     DrawStopwatchTime(u, s_sw.elapsed_ms);
     u8g2_SetFont(u, u8g2_font_5x7_tf);
     if (s_sw.lap_count >= 2U)
@@ -985,12 +1219,12 @@ static void DrawXmas(const Frame *f)
     UI_Str s;
     int16_t w;
 
-    UI_Gfx_Header(u, "XMAS", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE5\x9C\xA3\xE8\xAF\x9E\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", f->pw.percent, f->pw.charging);
     UI_Gfx_Tree(u, 83, 17);
     if (days == 0U)
     {
         u8g2_SetFont(u, u8g2_font_8x13B_tf);
-        u8g2_DrawStr(u, 3, 36, "Today!");
+        u8g2_DrawStr(u, 3, 36, IsEnglish() ? "Today!" : "\xE4\xBB\x8A\xE5\xA4\xA9" "!");
     }
     else
     {
@@ -1000,13 +1234,14 @@ static void DrawXmas(const Frame *f)
         u8g2_DrawStr(u, 3, 39, UI_Str_Get(&s));
         w = (int16_t)u8g2_GetStrWidth(u, UI_Str_Get(&s));
         u8g2_SetFont(u, u8g2_font_6x10_tf);
-        u8g2_DrawStr(u, 3 + w + 5, 38, (days == 1U) ? "day" : "days");
+        u8g2_DrawStr(u, 3 + w + 5, 38, IsEnglish() ? ((days == 1U) ? "day" : "days") : "\xE5\xA4\xA9");
     }
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "to ");
-    UI_Str_Put(&s, k_month[ClampU8(s_xmas_mon, 1U, 12U)]);
-    UI_Str_PutChar(&s, ' ');
+    UI_Str_Put(&s, "\xE7\x9B\xAE\xE6\xA0\x87");
+    UI_Str_Put(&s, IsEnglish() ? k_month_en[ClampU8(s_xmas_mon, 1U, 12U)]
+                               : k_month[ClampU8(s_xmas_mon, 1U, 12U)]);
     UI_Str_PutUInt(&s, s_xmas_day, 1U);
+    UI_Str_Put(&s, "\xE6\x97\xA5");
     u8g2_SetFont(u, u8g2_font_5x7_tf);
     u8g2_DrawStr(u, 2, 51, UI_Str_Get(&s));
 }
@@ -1031,10 +1266,10 @@ static void DrawXmasEdit(const Frame *f)
 {
     u8g2_t *u = f->u;
 
-    UI_Gfx_Header(u, "XMAS DATE", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE5\x9C\xA3\xE8\xAF\x9E\xE6\x97\xA5\xE6\x9C\x9F", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_6x10_tf);
-    DrawLabelInt(u, 8, 32, "Month ", s_xmas_edit_mon, 2U);
-    DrawLabelInt(u, 8, 46, "Day   ", s_xmas_edit_day, 2U);
+    DrawLabelInt(u, 8, 32, "\xE6\x9C\x88\xE4\xBB\xBD" " ", s_xmas_edit_mon, 2U);
+    DrawLabelInt(u, 8, 46, "\xE6\x97\xA5\xE6\x9C\x9F" " ", s_xmas_edit_day, 2U);
     u8g2_DrawHLine(u, 8, (s_edit_field == 0U) ? 34 : 48, 48);
 }
 
@@ -1078,7 +1313,7 @@ static void OnXmasEdit(UI_Event e, uint32_t now)
             UI_Flash.xmas_month = s_xmas_mon;
             UI_Flash.xmas_day = s_xmas_day;
             UI_Out.settings_changed = 1U;
-            Toast("Saved", now);
+            Toast("\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98", now);
             GoTo(SCR_XMAS);
         }
         break;
@@ -1096,26 +1331,26 @@ static void DrawAlarmList(const Frame *f)
     u8g2_t *u = f->u;
     uint8_t i;
 
-    UI_Gfx_Header(u, "ALARM", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE9\x97\xB9\xE9\x92\x9F", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_5x7_tf);
     for (i = 0U; i < UI_ALARM_COUNT; i++)
     {
         char buf[28];
         UI_Str s;
-        int16_t y = (int16_t)(24 + (int16_t)i * 11);
+        int16_t y = (int16_t)(24 + (int16_t)i * 12);
 
         UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-        UI_Str_Put(&s, "Alarm ");
+        UI_Str_Put(&s, "\xE9\x97\xB9\xE9\x92\x9F");
         UI_Str_PutUInt(&s, (uint32_t)i + 1U, 1U);
         UI_Str_Put(&s, "   ");
         UI_Str_PutUInt(&s, s_alarm[i].hour, 2U);
         UI_Str_PutChar(&s, ':');
         UI_Str_PutUInt(&s, s_alarm[i].minute, 2U);
         UI_Str_PutChar(&s, ' ');
-        UI_Str_Put(&s, (s_alarm[i].enabled != 0U) ? "ON" : "OFF");
+        UI_Str_Put(&s, (s_alarm[i].enabled != 0U) ? "\xE5\xBC\x80" : "\xE5\x85\xB3");
         if (i == s_alarm_sel)
         {
-            u8g2_DrawBox(u, 0, y - 7, UI_SCREEN_W, 9);
+            u8g2_DrawBox(u, 0, y - 9, UI_SCREEN_W, 10);
             u8g2_SetDrawColor(u, 0);
         }
         u8g2_DrawStr(u, 2, y, UI_Str_Get(&s));
@@ -1153,34 +1388,35 @@ static void DrawAlarmEdit(const Frame *f)
     char buf[24];
     UI_Str s;
 
-    UI_Gfx_Header(u, "EDIT ALARM", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE7\xBC\x96\xE8\xBE\x91\xE9\x97\xB9\xE9\x92\x9F", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_6x10_tf);
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "Alarm ");
+    UI_Str_Put(&s, "\xE9\x97\xB9\xE9\x92\x9F");
     UI_Str_PutUInt(&s, (uint32_t)s_alarm_sel + 1U, 1U);
-    UI_Str_Put(&s, "  step ");
+    UI_Str_Put(&s, " " "\xE7\xAC\xAC");
     UI_Str_PutUInt(&s, (uint32_t)s_edit_field + 1U, 1U);
-    UI_Str_Put(&s, "/4");
+    UI_Str_Put(&s, "/4" "\xE6\xAD\xA5");
     u8g2_DrawStr(u, 4, 25, UI_Str_Get(&s));
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
     switch (s_edit_field)
     {
     case 0U:
-        UI_Str_Put(&s, "Hour ");
+        UI_Str_Put(&s, "\xE5\xB0\x8F\xE6\x97\xB6" " ");
         UI_Str_PutUInt(&s, s_alarm_edit.hour, 2U);
         break;
     case 1U:
-        UI_Str_Put(&s, "Minute ");
+        UI_Str_Put(&s, "\xE5\x88\x86\xE9\x92\x9F" " ");
         UI_Str_PutUInt(&s, s_alarm_edit.minute, 2U);
         break;
     case 2U:
-        UI_Str_Put(&s, "Repeat ");
-        UI_Str_Put(&s, k_repeat[s_alarm_edit.repeat % 3U]);
+        UI_Str_Put(&s, "\xE9\x87\x8D\xE5\xA4\x8D" " ");
+        UI_Str_Put(&s, IsEnglish() ? k_repeat_en[s_alarm_edit.repeat % 3U]
+                                   : k_repeat[s_alarm_edit.repeat % 3U]);
         break;
     default:
-        UI_Str_Put(&s, "Power ");
-        UI_Str_Put(&s, (s_alarm_edit.enabled != 0U) ? "ON" : "OFF");
+        UI_Str_Put(&s, "\xE5\x90\xAF\xE7\x94\xA8" " ");
+        UI_Str_Put(&s, (s_alarm_edit.enabled != 0U) ? "\xE5\xBC\x80" : "\xE5\x85\xB3");
         break;
     }
     u8g2_DrawStr(u, 12, 42, UI_Str_Get(&s));
@@ -1201,7 +1437,7 @@ static void OnAlarmEdit(UI_Event e, uint32_t now)
 
     if (e == UI_EVENT_PRESS_LONG)
     {
-        Toast("Cancelled", now);
+        Toast("\xE5\xB7\xB2\xE5\x8F\x96\xE6\xB6\x88", now);
         GoTo(SCR_ALARM_LIST);
     }
     else if (d != 0)
@@ -1236,7 +1472,7 @@ static void OnAlarmEdit(UI_Event e, uint32_t now)
             UI_Out.alarm_id = (uint8_t)(s_alarm_sel + 1U);
             UI_Out.alarms_changed = 1U;
             UI_Out.settings_changed = 1U;
-            Toast("Alarm saved", now);
+            Toast("\xE9\x97\xB9\xE9\x92\x9F\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98", now);
             GoTo(SCR_ALARM_LIST);
         }
     }
@@ -1257,11 +1493,11 @@ static void DrawStatus(const Frame *f)
     UI_Str s;
     uint8_t pct = f->pw.percent;
 
-    UI_Gfx_Header(u, "DEVICE STATUS", f->pw.percent, f->pw.charging);
-    u8g2_SetFont(u, u8g2_font_6x10_tf);
+    UI_Gfx_Header(u, "\xE8\xAE\xBE\xE5\xA4\x87\xE7\x8A\xB6\xE6\x80\x81", f->pw.percent, f->pw.charging);
+    u8g2_SetFont(u, u8g2_font_5x7_tf);
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "Battery ");
+    UI_Str_Put(&s, "\xE7\x94\xB5\xE9\x87\x8F" " ");
     if (f->pw.mv_valid)
     {
         UI_Str_PutFixed(&s, f->pw.mv / 10, 2U);
@@ -1282,12 +1518,12 @@ static void DrawStatus(const Frame *f)
     }
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "Charge ");
-    UI_Str_Put(&s, f->pw.charging ? "Charging" : (f->pw.full ? "Charged" : "Not charging"));
+    UI_Str_Put(&s, "\xE7\x8A\xB6\xE6\x80\x81" " ");
+    UI_Str_Put(&s, f->pw.charging ? "\xE5\x85\x85\xE7\x94\xB5\xE4\xB8\xAD" : (f->pw.full ? "\xE5\xB7\xB2\xE5\x85\x85\xE6\xBB\xA1" : "\xE6\x9C\xAA\xE5\x85\x85\xE7\x94\xB5"));
     u8g2_DrawStr(u, 2, 47, UI_Str_Get(&s));
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "Temp ");
+    UI_Str_Put(&s, "\xE6\xB8\xA9\xE5\xBA\xA6" " ");
     if (f->pw.temp_valid)
     {
         UI_Str_PutFixed(&s, f->pw.temp_x10, 1U);
@@ -1339,6 +1575,8 @@ static uint8_t SettingValue(uint8_t item)
         return (UI_Flash.chime_enabled != 0U);
     case ST_LIFE_LED:
         return (UI_Flash.life_led_enabled != 0U);
+    case ST_LANGUAGE:
+        return UI_Flash.language;
     default:
         return 0U;
     }
@@ -1350,11 +1588,19 @@ static const char *SettingLabel(uint8_t item, uint8_t value)
 {
     if (item == ST_SCREEN_OFF)
     {
-        return k_screen_off[value & 3U];
+        return IsEnglish() ? k_screen_off_en[value & 3U] : k_screen_off[value & 3U];
     }
     if (item == ST_24H)
     {
-        return k_hour_mode[value & 1U];
+        return IsEnglish() ? k_hour_mode_en[value & 1U] : k_hour_mode[value & 1U];
+    }
+    if (item == ST_LANGUAGE)
+    {
+        return IsEnglish() ? k_language_options_en[value & 1U] : k_language_options[value & 1U];
+    }
+    if (IsEnglish())
+    {
+        return k_on_off_en[value & 1U];
     }
     return k_on_off[value & 1U];
 }
@@ -1384,6 +1630,9 @@ static void SettingApply(uint8_t item, uint8_t v)
     case ST_LIFE_LED:
         UI_Flash.life_led_enabled = v;
         break;
+    case ST_LANGUAGE:
+        UI_Flash.language = v;
+        break;
     default:
         break;
     }
@@ -1392,8 +1641,9 @@ static void SettingApply(uint8_t item, uint8_t v)
 
 static void DrawSettings(const Frame *f)
 {
-    UI_Gfx_Header(f->u, "SETTINGS", f->pw.percent, f->pw.charging);
-    UI_Gfx_List(f->u, k_settings, SETTINGS_COUNT, ListTop(s_settings_sel), s_settings_sel);
+    UI_Gfx_Header(f->u, "\xE8\xAE\xBE\xE7\xBD\xAE", f->pw.percent, f->pw.charging);
+    UI_Gfx_List(f->u, IsEnglish() ? k_settings_en : k_settings, SETTINGS_COUNT,
+                ListTop(s_settings_sel), s_settings_sel);
 }
 
 static void OnSettings(UI_Event e, uint32_t now)
@@ -1467,8 +1717,15 @@ static void OnSetValue(UI_Event e, uint32_t now)
         break;
     case UI_EVENT_PRESS_SHORT:
         SettingApply(s_settings_sel, s_value_sel);
-        Toast("Saved", now);
-        GoTo(SCR_SETTINGS);
+        if (s_settings_sel == ST_LANGUAGE)
+        {
+            ResetAppState(now);
+        }
+        else
+        {
+            Toast("\xE5\xB7\xB2\xE4\xBF\x9D\xE5\xAD\x98", now);
+            GoTo(SCR_SETTINGS);
+        }
         break;
     default:
         break;
@@ -1528,7 +1785,7 @@ static void DrawSetTime(const Frame *f)
     int16_t x0 = (fld < 3U) ? 24 : 32;
     int16_t y = (fld < 3U) ? 36 : 56;
 
-    UI_Gfx_Header(u, "SET TIME", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE8\xAE\xBE\xE7\xBD\xAE\xE6\x97\xB6\xE9\x97\xB4", f->pw.percent, f->pw.charging);
     UI_Str_Init(&s1, l1, (uint8_t)sizeof(l1));
     UI_Str_PutUInt(&s1, s_time_edit.year, 4U);
     UI_Str_PutChar(&s1, '-');
@@ -1575,7 +1832,7 @@ static void OnSetTime(UI_Event e, uint32_t now)
             UI_Out.rtc_minute = s_time_edit.min;
             UI_Out.rtc_second = s_time_edit.sec;
             UI_Out.rtc_changed = 1U;
-            Toast("RTC set", now);
+            Toast("\xE6\x97\xB6\xE9\x97\xB4\xE5\xB7\xB2\xE8\xAE\xBE\xE7\xBD\xAE", now);
             GoTo(SCR_SETTINGS);
         }
         break;
@@ -1592,12 +1849,12 @@ static void DrawAbout(const Frame *f)
     const char *v;
     uint8_t i;
 
-    UI_Gfx_Header(u, "ABOUT", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(u, "\xE5\x85\xB3\xE4\xBA\x8E", f->pw.percent, f->pw.charging);
     u8g2_SetFont(u, u8g2_font_5x7_tf);
-    u8g2_DrawStr(u, 2, 25, "Snow Globe Clock");
+    u8g2_DrawStr(u, 2, 25, "\xE9\x9B\xAA\xE6\x99\xAF\xE6\x97\xB6\xE9\x92\x9F");
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "SW ");
+    UI_Str_Put(&s, "\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88" " ");
     v = UI_In.software_version;
     if (v != 0)
     {
@@ -1613,7 +1870,7 @@ static void DrawAbout(const Frame *f)
     u8g2_DrawStr(u, 2, 38, UI_Str_Get(&s));
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "HW ");
+    UI_Str_Put(&s, "\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88" " ");
     v = UI_In.hardware_version;
     if (v != 0)
     {
@@ -1642,10 +1899,10 @@ static void ResetToDefaults(void);
 
 static void DrawReset(const Frame *f)
 {
-    UI_Gfx_Header(f->u, "RESET?", f->pw.percent, f->pw.charging);
+    UI_Gfx_Header(f->u, "\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4" "?", f->pw.percent, f->pw.charging);
     u8g2_SetFont(f->u, u8g2_font_6x10_tf);
-    u8g2_DrawStr(f->u, 6, 33, "Click to reset");
-    u8g2_DrawStr(f->u, 6, 47, "Hold to return");
+    u8g2_DrawStr(f->u, 6, 33, "\xE7\x9F\xAD\xE6\x8C\x89\xE7\xA1\xAE\xE8\xAE\xA4\xE6\x81\xA2\xE5\xA4\x8D");
+    u8g2_DrawStr(f->u, 6, 47, "\xE9\x95\xBF\xE6\x8C\x89\xE8\xBF\x94\xE5\x9B\x9E");
 }
 
 static void OnReset(UI_Event e, uint32_t now)
@@ -1659,7 +1916,7 @@ static void OnReset(UI_Event e, uint32_t now)
         ResetToDefaults();
         UI_Out.factory_reset = 1U;
         UI_Out.settings_changed = 1U;
-        Toast("Reset complete", now);
+        Toast("\xE6\x81\xA2\xE5\xA4\x8D\xE5\xAE\x8C\xE6\x88\x90", now);
         GoTo(SCR_SETTINGS);
     }
 }
@@ -1673,15 +1930,20 @@ static void DrawRing(const Frame *f)
     u8g2_t *u = f->u;
     bool timer = (s_ring == RING_TIMER);
     bool inv = (((f->now / 500UL) & 1UL) == 0UL); /* 整屏 1Hz 反白闪烁 */
+    const char *message = IsEnglish() ? (timer ? "Time is up!" : "Alarm ringing!")
+                                      : (timer ? "\xE6\x97\xB6\xE9\x97\xB4\xE5\x88\xB0" "!"
+                                               : "\xE9\x97\xB9\xE9\x92\x9F\xE5\x93\x8D" "!");
+    int16_t message_width;
 
     u8g2_SetDrawColor(u, inv ? 1U : 0U);
     u8g2_DrawBox(u, 0, 0, UI_SCREEN_W, UI_SCREEN_H);
     u8g2_SetDrawColor(u, inv ? 0U : 1U);
     UI_Gfx_AlarmClock(u, 48, 10);
     u8g2_SetFont(u, u8g2_font_8x13B_tf);
-    u8g2_DrawStr(u, timer ? 25 : 40, 49, timer ? "TIME UP!" : "ALARM");
-    u8g2_SetFont(u, u8g2_font_6x10_tf);
-    u8g2_DrawStr(u, 34, 61, "Press any key");
+    message_width = u8g2_GetStrWidth(u, message);
+    u8g2_DrawStr(u, ((int16_t)UI_SCREEN_W - message_width) / 2, 49, message);
+    u8g2_SetFont(u, u8g2_font_5x7_tf);
+    u8g2_DrawStr(u, 40, 61, "\xE6\x8C\x89\xE9\x94\xAE\xE5\x81\x9C\xE6\xAD\xA2");
     u8g2_SetDrawColor(u, 1);
 }
 
@@ -1745,6 +2007,7 @@ static void ResetToDefaults(void)
     UI_Flash.temperature_on_clock = 1U;
     UI_Flash.chime_enabled = 1U;
     UI_Flash.life_led_enabled = 0U;
+    UI_Flash.language = 0U;
     UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
     UI_Flash.xmas_day = UI_XMAS_DEFAULT_DAY;
     SetDefaultAlarms();
@@ -1826,6 +2089,7 @@ void UI_App_Init(u8g2_t *display)
     UI_Flash.temperature_on_clock = (UI_Flash.temperature_on_clock != 0U);
     UI_Flash.chime_enabled = (UI_Flash.chime_enabled != 0U);
     UI_Flash.life_led_enabled = (UI_Flash.life_led_enabled == 1U) ? 1U : 0U;
+    UI_Flash.language = (UI_Flash.language <= 1U) ? UI_Flash.language : 0U;
     if ((UI_Flash.xmas_month < 1U) || (UI_Flash.xmas_month > 12U))
     {
         UI_Flash.xmas_month = UI_XMAS_DEFAULT_MON;
@@ -1841,6 +2105,7 @@ void UI_App_Init(u8g2_t *display)
     s_display = display;
     s_screen = SCR_CLOCK;
     s_awake = false;
+    s_shutdown = true;
     s_dirty = true;
     s_last_frame = 0U;
     s_boot_start = 0U;
@@ -1848,13 +2113,20 @@ void UI_App_Init(u8g2_t *display)
     s_last_activity = 0U;
     s_menu_sel = s_timer_sel = s_alarm_sel = s_settings_sel = 0U;
     s_timer.state = RUN_IDLE;
+    s_timer.total_ms = 0U;
+    s_timer.remain_ms = 0U;
+    s_timer.last_ms = 0U;
     s_sw.state = RUN_IDLE;
     s_sw.elapsed_ms = 0U;
+    s_sw.last_ms = 0U;
+    s_sw.lap_ms[0] = 0U;
+    s_sw.lap_ms[1] = 0U;
     s_sw.lap_count = 0U;
     s_power_sel = 0U;
     s_flashlight_on = false;
     s_ring = RING_NONE;
     s_snow_until = 0U;
+    s_toast[0] = '\0';
     s_toast_until = 0U;
     if (s_display != 0)
     {
@@ -1879,7 +2151,12 @@ void UI_Tick_1ms_ISR(void)
 
 static void WakeDisplay(uint32_t now)
 {
+    if (s_shutdown)
+    {
+        ResetAppState(now);
+    }
     s_awake = true;
+    s_shutdown = false;
     s_screen = SCR_CLOCK;
     s_boot_start = now;
     s_last_activity = now;
@@ -1902,7 +2179,7 @@ static void UpdateLed(uint32_t now)
     {
         if ((s_ring != RING_NONE) || (UI_In.has_notification != 0U))
         {
-            UI_Out.led_state = ((now % 200UL) < 100UL) ? 1U : 0U;
+            UI_Out.led_state = ((now % 500UL) < 100UL) ? 1U : 0U;
         }
         else
         {
@@ -2030,11 +2307,13 @@ static void Render(uint32_t now)
     UI_DBG(5U);
     if ((uint32_t)(now - s_boot_start) < UI_BOOT_MS)
     {
+        const char *title = IsEnglish() ? "Snow Clock" : "\xE9\x9B\xAA\xE6\x99\xAF\xE6\x97\xB6\xE9\x92\x9F";
+        const char *subtitle = IsEnglish() ? "v0.1 Merry Christmas!" : "v0.1  " "\xE5\x9C\xA3\xE8\xAF\x9E\xE5\xBF\xAB\xE4\xB9\x90" "!";
         u8g2_SetFont(s_display, u8g2_font_6x10_tf);
-        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, "Snow Globe Clock")) / 2, 29, "Snow Globe Clock");
+        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, title)) / 2, 29, title);
         u8g2_SetFont(s_display, u8g2_font_5x7_tf);
-        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, "v0.1  Merry Xmas!")) / 2, 47, "v0.1  Merry Xmas!");
-    } 
+        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, subtitle)) / 2, 47, subtitle);
+    }
     else
     {
         if (s_screen >= SCR_COUNT)
@@ -2058,6 +2337,7 @@ void UI_App_Task(void)
     UI_Event e;
 
     UI_DBG(1U);
+    UI_Out.power_command = UI_POWER_COMMAND_NONE;
     if (s_display == 0)
     {
         return;

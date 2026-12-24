@@ -8,12 +8,12 @@ extern "C"
 
 enum {
     OSAL_OSTIMER_SYSTICK,
-    OSAL_OSTIMER_UITICK,
+    OSAL_OSTIMER_MIDDLE,
 };
 
 extern void OSAL_OSTimer_SysTick(void *args);
 
-extern void OSAL_OSTimer_UiTick(void *args);
+extern void OSAL_OSTimer_MiddleTick(void *args);
 
 #ifdef __cplusplus
 }

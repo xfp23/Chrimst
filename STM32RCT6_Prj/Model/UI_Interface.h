@@ -55,6 +55,7 @@ typedef struct
     UI_Alarm alarms[3];
     uint8_t vaild;
     uint8_t life_led_enabled; /* 0=off, 1=on */
+    uint8_t language; /* 0=Chinese, 1=English */
 } UI_FlashParams;
 typedef struct
 {

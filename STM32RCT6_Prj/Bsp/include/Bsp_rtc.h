@@ -54,4 +54,5 @@ extern void Bsp_Rtc_RegisterAlarmCb(Bsp_Rtc_AlarmCb_t cb);
 #endif
 
 #endif
+
 #endif

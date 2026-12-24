@@ -1552,6 +1552,11 @@
               <FileType>1</FileType>
               <FilePath>..\UserApp\UserApp.c</FilePath>
             </File>
+            <File>
+              <FileName>UserApp_Tools.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\UserApp\UserApp_Tools.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

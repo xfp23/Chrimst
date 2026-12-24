@@ -6,19 +6,19 @@ MicroEncoder_Handle_t MgrEncoder_Enc0 = NULL;
 static void enc_up_cb(void *param)
 {
     (void)param;
-
+		
     static uint8_t trigger_cnt = 0;
 
-    if (trigger_cnt++ < 1)
+    if (trigger_cnt++ < 2)
     {
         return;
     }
 
     trigger_cnt = 0;
 
-    if (UI_Flash.key_beep_enabled)
+	   if (UI_Flash.key_beep_enabled)
     {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0, 100, 0, 1);
+        MicroBuzzer_SetAction(MgrBuzzer_buz0,50,0,1);
     }
     UserApp.event.enc_left = 1;
 }
@@ -26,19 +26,19 @@ static void enc_up_cb(void *param)
 static void enc_down_cb(void *param)
 {
     (void)param;
+
     static uint8_t trigger_cnt = 0;
 
-    if (trigger_cnt++ < 1)
+    if (trigger_cnt++ < 2)
     {
         return;
     }
-
     trigger_cnt = 0;
-    if (UI_Flash.key_beep_enabled)
-    {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0, 100, 0, 1);
-    }
 
+	    if (UI_Flash.key_beep_enabled)
+    {
+        MicroBuzzer_SetAction(MgrBuzzer_buz0, 50, 0, 1);
+    }
     UserApp.event.enc_right = 1;
 }
 

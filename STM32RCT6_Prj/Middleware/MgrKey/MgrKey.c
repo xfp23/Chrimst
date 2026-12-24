@@ -8,7 +8,7 @@ static void encs_short_cb(void)
 {
     if(UI_Flash.key_beep_enabled)
     {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0,150,0,1);
+        MicroBuzzer_SetAction(MgrBuzzer_buz0,50,0,1);
     }
 
 }
@@ -17,7 +17,7 @@ static void encs_long_cb(void)
 {
     if(UI_Flash.key_beep_enabled)
     {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0,300,0,1);
+        MicroBuzzer_SetAction(MgrBuzzer_buz0,100,0,1);
     }
 
 }

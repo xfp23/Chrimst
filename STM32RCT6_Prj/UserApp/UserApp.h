@@ -98,6 +98,8 @@ extern void UserApp_TimerHandler(void);
 
 extern void UserApp_Termination(void);
 
+extern uint8_t Battery_GetPercent(uint16_t voltage_mv);
+
 #ifdef __cplusplus
 }
 #endif

@@ -88,15 +88,15 @@ void UserApp_TimerHandler(void)
         MicroOS_TriggerEvent(OSAL_EVENT_FLASH);
     }
 
-    if(UI_Out.buzzer == 0)
+    if(UI_Out.buzzer == 0 && !MicroBuzzer_IsBusy(MgrBuzzer_buz0))
     {
         MicroBuzzer_Stop(MgrBuzzer_buz0);
     } else if(UI_Out.buzzer == 1)
     {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0,200,200,-1);
+        MicroBuzzer_SetAction(MgrBuzzer_buz0,200,200,2);
     } else if(UI_Out.buzzer == 2)
     {
-        MicroBuzzer_SetAction(MgrBuzzer_buz0,100,100,60);
+        MicroBuzzer_SetAction(MgrBuzzer_buz0,100,100,2);
     }
 
     if(UI_Out.power_command == UI_POWER_COMMAND_SHUTDOWN) // 关机
@@ -105,10 +105,11 @@ void UserApp_TimerHandler(void)
 
     } else if(UI_Out.power_command == UI_POWER_COMMAND_STANDBY) // 待机
     {
-       MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
-        MicroOS_SuspendTask(OSAL_TASK_RTC);
-        MicroOS_OSTimer_Stop(OSAL_OSTIMER_MIDDLE);
-        MicroOS_SuspendTask(OSAL_TASK_BATSTA);
+//       MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
+//        MicroOS_SuspendTask(OSAL_TASK_RTC);
+
+//			MicroOS_OSTimer_Stop(OSAL_OSTIMER_MIDDLE);
+//        MicroOS_SuspendTask(OSAL_TASK_BATSTA);
     } else if(UI_Out.power_command == UI_POWER_COMMAND_ON) // 开机
     {
         MicroOS_TriggerEvent(OSAL_EVENT_POWERON);
@@ -117,7 +118,7 @@ void UserApp_TimerHandler(void)
 
 void UserApp_Termination(void)
 {
-   MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
+		MicroOS_SuspendTask(OSAL_TASK_MIDDLEWARE);
     MicroOS_SuspendTask(OSAL_TASK_RTC);
     MicroOS_SuspendTask(OSAL_TASK_BATSTA);
     MicroOS_OSTimer_Stop(OSAL_OSTIMER_MIDDLE);

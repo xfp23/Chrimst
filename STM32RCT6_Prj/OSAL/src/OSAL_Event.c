@@ -8,9 +8,9 @@ void OSAL_Event_Adc(void *param)
 
     p->bat_vol.value = ((float)p->bat_vol.adc / 4095.0f * 3.3) * 2;
 
-    Ntc_CalTempture(&MgrNtc_PcbTemp, p->pcb_temp.adc, &p->pcb_temp.value);
+    Ntc_CalTempture(&MgrNtc_PcbTemp, p->pcb_temp.adc, &UserApp.sensor.pcb_temp.value);
 
-    p->bat_percen = (p->bat_vol.value / 4.2) * 100;
+    p->bat_percen = Battery_GetPercent(p->bat_vol.value * 1000);
 }
 
 void OSAL_Event_Sleep(void *param)
@@ -21,6 +21,7 @@ void OSAL_Event_Sleep(void *param)
 
     // 关闭底层的东西，然后进入休眠啥的
     Bsp_Adc_Stop(0);
+		Bsp_Pwm_Stop(0,1);
     OLED_Clear();
     OLED_DisPlay_Off();
 }

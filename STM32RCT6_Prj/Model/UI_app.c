@@ -139,14 +139,14 @@ static const char *const k_menu[MENU_COUNT] = {
     "\xE5\x80\x92\xE8\xAE\xA1\xE6\x97\xB6", "\xE7\xA7\x92\xE8\xA1\xA8", "\xE5\x9C\xA3\xE8\xAF\x9E", "\xE9\x97\xB9\xE9\x92\x9F", "\xE7\x8A\xB6\xE6\x80\x81", "\xE8\xAE\xBE\xE7\xBD\xAE", "\xE7\x94\xB5\xE6\xBA\x90", "\xE6\x89\x8B\xE7\x94\xB5\xE7\xAD\x92"};
 static const char *const k_settings[SETTINGS_COUNT] = {
     "\xE6\x97\xB6\xE9\x97\xB4\xE6\x97\xA5\xE6\x9C\x9F", "\xE6\x81\xAF\xE5\xB1\x8F\xE6\x97\xB6\xE9\x97\xB4", "\xE6\x8C\x89\xE9\x94\xAE\xE9\x9F\xB3", "\xE6\x91\x87\xE5\x8A\xA8\xE9\xA3\x98\xE9\x9B\xAA", "24" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6",
-    "\xE6\x98\xBE\xE7\xA4\xBA\xE6\xB8\xA9\xE5\xBA\xA6", "\xE6\x95\xB4\xE7\x82\xB9\xE6\x8A\xA5\xE6\x97\xB6", "\xE7\x8A\xB6\xE6\x80\x81\xE7\x81\xAF", "\xE4\xB8\xAD" "/EN", "\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "\xE5\x85\xB3\xE4\xBA\x8E"};
+    "\xE6\x98\xBE\xE7\xA4\xBA\xE6\xB8\xA9\xE5\xBA\xA6", "\xE6\x95\xB4\xE7\x82\xB9\xE6\x8A\xA5\xE6\x97\xB6", "\xE6\x8F\x90\xE7\xA4\xBA\xE7\x81\xAF", "\xE4\xB8\xAD" "/EN", "\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "\xE5\x85\xB3\xE4\xBA\x8E"};
 static const char *const k_presets[UI_TIMER_PRESETS] = {"5" "\xE5\x88\x86\xE9\x92\x9F", "10" "\xE5\x88\x86\xE9\x92\x9F", "15" "\xE5\x88\x86\xE9\x92\x9F", "20" "\xE5\x88\x86\xE9\x92\x9F", "30" "\xE5\x88\x86\xE9\x92\x9F", "50" "\xE5\x88\x86\xE9\x92\x9F", "\xE8\x87\xAA\xE5\xAE\x9A\xE4\xB9\x89"};
 static const char *const k_presets_en[UI_TIMER_PRESETS] = {"5 min", "10 min", "15 min", "20 min", "30 min", "50 min", "Custom"};
 static const char *const k_settings_en[SETTINGS_COUNT] = {
     "Time & Date", "Screen off", "Key beep", "Shake snow", "24h mode",
-    "Temp on clock", "Hourly chime", "Life LED", "Language", "Factory reset", "About"};
-static const char *const k_power_options[3] = {"\xE5\x85\xB3\xE6\x9C\xBA", "\xE5\xBE\x85\xE6\x9C\xBA", "\xE9\x87\x8D\xE5\x90\xAF"};
-static const char *const k_power_options_en[3] = {"Shutdown", "Standby", "Restart"};
+    "Temp on clock", "Hourly chime", "Alert LED", "Language", "Factory reset", "About"};
+static const char *const k_power_options[2] = {"\xE5\x85\xB3\xE6\x9C\xBA", "\xE9\x87\x8D\xE5\x90\xAF"};
+static const char *const k_power_options_en[2] = {"Shutdown", "Restart"};
 static const char *const k_language_options[2] = {"CN", "EN"};
 static const char *const k_language_options_en[2] = {"Chinese", "English"};
 static const uint8_t k_preset_min[6] = {5U, 10U, 15U, 20U, 30U, 50U};
@@ -189,12 +189,11 @@ static const TextTranslation k_translations[] = {
     {"24" "\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6", "24h mode"},
     {"\xE6\x98\xBE\xE7\xA4\xBA\xE6\xB8\xA9\xE5\xBA\xA6", "Temp on clock"},
     {"\xE6\x95\xB4\xE7\x82\xB9\xE6\x8A\xA5\xE6\x97\xB6", "Hourly chime"},
-    {"\xE7\x8A\xB6\xE6\x80\x81\xE7\x81\xAF", "Life LED"},
+    {"\xE6\x8F\x90\xE7\xA4\xBA\xE7\x81\xAF", "Alert LED"},
     {"\xE4\xB8\xAD" "/EN", "Language"},
     {"\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4", "Factory reset"},
     {"\xE5\x85\xB3\xE4\xBA\x8E", "About"},
     {"\xE5\x85\xB3\xE6\x9C\xBA", "Shutdown"},
-    {"\xE5\xBE\x85\xE6\x9C\xBA", "Standby"},
     {"\xE9\x87\x8D\xE5\x90\xAF", "Restart"},
     {"\xE5\xB0\x8F\xE6\x97\xB6\xE5\x88\xB6", "hour mode"},
     {"\xE5\x9C\xA3\xE8\xAF\x9E\xE6\x97\xA5\xE6\x9C\x9F", "Xmas Date"},
@@ -231,8 +230,8 @@ static const TextTranslation k_translations[] = {
     {"\xE6\x9C\xAA\xE5\x85\x85\xE7\x94\xB5", "Not charging"},
     {"\xE6\xB8\xA9\xE5\xBA\xA6" " ", "Temp "},
     {"\xE8\xAE\xBE\xE7\xBD\xAE\xE6\x97\xB6\xE9\x97\xB4", "Set Time"},
-    {"\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88" " ", "Software "},
-    {"\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88" " ", "Hardware "},
+    {"\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88\xE6\x9C\xAC", "Software version"},
+    {"\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88\xE6\x9C\xAC", "Hardware version"},
     {"\xE6\x81\xA2\xE5\xA4\x8D\xE9\xBB\x98\xE8\xAE\xA4" "?", "Reset defaults?"},
     {"\xE7\x9F\xAD\xE6\x8C\x89\xE7\xA1\xAE\xE8\xAE\xA4\xE6\x81\xA2\xE5\xA4\x8D", "Short: confirm reset"},
     {"\xE9\x95\xBF\xE6\x8C\x89\xE8\xBF\x94\xE5\x9B\x9E", "Hold: go back"},
@@ -325,6 +324,9 @@ static uint32_t s_boot_start;
 static uint8_t s_menu_sel, s_timer_sel, s_alarm_sel, s_settings_sel, s_value_sel;
 static uint8_t s_power_sel;
 static bool s_flashlight_on;
+static bool s_notification_active;
+static bool s_notification_flash;
+static uint32_t s_notification_flash_start;
 static uint8_t s_edit_field;
 static uint16_t s_edit_val;
 
@@ -472,7 +474,6 @@ static void ResetAppState(uint32_t now)
     s_settings_sel = 0U;
     s_value_sel = 0U;
     s_power_sel = 0U;
-    s_flashlight_on = false;
     s_edit_field = 0U;
     s_edit_val = 0U;
     s_time_edit.year = 0U;
@@ -839,7 +840,7 @@ static void OnMenu(UI_Event e, uint32_t now)
 static void DrawPower(const Frame *f)
 {
     UI_Gfx_Header(f->u, "\xE7\x94\xB5\xE6\xBA\x90", f->pw.percent, f->pw.charging);
-    UI_Gfx_List(f->u, IsEnglish() ? k_power_options_en : k_power_options, 3U, 0U, s_power_sel);
+    UI_Gfx_List(f->u, IsEnglish() ? k_power_options_en : k_power_options, 2U, 0U, s_power_sel);
 }
 
 static void OnPower(UI_Event e, uint32_t now)
@@ -851,13 +852,12 @@ static void OnPower(UI_Event e, uint32_t now)
         GoTo(SCR_MENU);
         break;
     case UI_EVENT_ROTATE_CW:
-        s_power_sel = (uint8_t)((s_power_sel + 1U) % 3U);
+        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
         break;
     case UI_EVENT_ROTATE_CCW:
-        s_power_sel = (uint8_t)((s_power_sel + 2U) % 3U);
+        s_power_sel = (uint8_t)((s_power_sel + 1U) % 2U);
         break;
     case UI_EVENT_PRESS_SHORT:
-        s_flashlight_on = false;
         if (s_power_sel == 0U)
         {
             UI_Out.power_command = UI_POWER_COMMAND_SHUTDOWN;
@@ -866,12 +866,6 @@ static void OnPower(UI_Event e, uint32_t now)
             s_screen = SCR_CLOCK;
             s_dirty = false;
             u8g2_SetPowerSave(s_display, 1U);
-        }
-        else if (s_power_sel == 1U)
-        {
-            UI_Out.power_command = UI_POWER_COMMAND_STANDBY;
-            s_shutdown = false;
-            GoTo(SCR_CLOCK);
         }
         else
         {
@@ -906,7 +900,6 @@ static void OnFlashlight(UI_Event e, uint32_t now)
     }
     else if (e == UI_EVENT_PRESS_LONG)
     {
-        s_flashlight_on = false;
         GoTo(SCR_MENU);
     }
 }
@@ -1854,7 +1847,8 @@ static void DrawAbout(const Frame *f)
     u8g2_DrawStr(u, 2, 25, "\xE9\x9B\xAA\xE6\x99\xAF\xE6\x97\xB6\xE9\x92\x9F");
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88" " ");
+    UI_Str_Put(&s, "\xE8\xBD\xAF\xE4\xBB\xB6\xE7\x89\x88\xE6\x9C\xAC");
+    UI_Str_PutChar(&s, ' ');
     v = UI_In.software_version;
     if (v != 0)
     {
@@ -1870,7 +1864,8 @@ static void DrawAbout(const Frame *f)
     u8g2_DrawStr(u, 2, 38, UI_Str_Get(&s));
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
-    UI_Str_Put(&s, "\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88" " ");
+    UI_Str_Put(&s, "\xE7\xA1\xAC\xE4\xBB\xB6\xE7\x89\x88\xE6\x9C\xAC");
+    UI_Str_PutChar(&s, ' ');
     v = UI_In.hardware_version;
     if (v != 0)
     {
@@ -2124,6 +2119,9 @@ void UI_App_Init(u8g2_t *display)
     s_sw.lap_count = 0U;
     s_power_sel = 0U;
     s_flashlight_on = false;
+    s_notification_active = false;
+    s_notification_flash = false;
+    s_notification_flash_start = 0U;
     s_ring = RING_NONE;
     s_snow_until = 0U;
     s_toast[0] = '\0';
@@ -2167,28 +2165,44 @@ static void WakeDisplay(uint32_t now)
 
 static void UpdateLed(uint32_t now)
 {
+    bool notification = (UI_In.has_notification != 0U);
+    uint32_t elapsed;
+
+    if (notification && !s_notification_active)
+    {
+        s_notification_flash_start = now;
+        s_notification_flash = true;
+    }
+    s_notification_active = notification;
+
     if (!s_awake)
     {
         UI_Out.led_state = 0U;
     }
-    else if (s_flashlight_on)
+    else if ((UI_Flash.life_led_enabled != 0U) && (s_ring != RING_NONE))
     {
-        UI_Out.led_state = 1U;
+        elapsed = now - s_ring_start;
+        UI_Out.led_state = (s_ring == RING_ALARM)
+                               ? (((elapsed % 400UL) < 200UL) ? 1U : 0U)
+                               : (((elapsed % 200UL) < 100UL) ? 1U : 0U);
     }
-    else if (UI_Flash.life_led_enabled != 0U)
+    else if ((UI_Flash.life_led_enabled != 0U) && s_notification_flash)
     {
-        if ((s_ring != RING_NONE) || (UI_In.has_notification != 0U))
+        elapsed = now - s_notification_flash_start;
+        if (elapsed < 400UL)
         {
-            UI_Out.led_state = ((now % 500UL) < 100UL) ? 1U : 0U;
+            uint32_t phase = elapsed % 200UL;
+            UI_Out.led_state = (phase < 100UL) ? 1U : 0U;
         }
         else
         {
-            UI_Out.led_state = (((now / 500UL) & 1UL) == 0UL) ? 1U : 0U;
+            s_notification_flash = false;
+            UI_Out.led_state = s_flashlight_on ? 1U : 0U;
         }
     }
     else
     {
-        UI_Out.led_state = 0U;
+        UI_Out.led_state = s_flashlight_on ? 1U : 0U;
     }
 }
 

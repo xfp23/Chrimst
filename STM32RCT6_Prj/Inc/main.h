@@ -89,7 +89,7 @@ void Error_Handler(void);
 #define ENCODER_B_EXTI_IRQn EXTI9_5_IRQn
 
 /* USER CODE BEGIN Private defines */
-
+extern void SystemClock_Config(void);
 /* USER CODE END Private defines */
 
 #ifdef __cplusplus

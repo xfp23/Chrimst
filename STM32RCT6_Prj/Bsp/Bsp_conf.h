@@ -31,7 +31,7 @@ extern "C"
 
 #define BSP_WAKE_ENABLE 0u
 
-#define BSP_WDG_ENABLE 0u
+#define BSP_WDG_ENABLE 1u
 
 #define BSP_I2C_ENABLE 0u
 

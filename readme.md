@@ -6,9 +6,9 @@
 
 ## 实物一览
 
-![OLED 上的圣诞倒计时界面](../doc/Picture/photo_2026-12-25_00-39-35.jpg)
+![OLED 上的圣诞倒计时界面](doc/Picture/photo_2026-12-25_00-39-35.jpg)
 
-更多实物与界面照片见 [`doc/Picture`](../doc/Picture/)。
+更多实物与界面照片见 [`doc/Picture`](doc/Picture/)。
 
 ## 功能介绍
 
@@ -87,42 +87,49 @@ Src/main.c
 
 ## PCB、原理图与硬件 BOM
 
-硬件资料位于仓库根目录的 [`HW`](../HW/)：
+硬件资料位于仓库根目录的 [`HW`](HW/)：
 
-- [原理图 PDF：SCH_Schematic1_2026-12-23.pdf](../HW/SCH_Schematic1_2026-12-23.pdf)
-- [元件清单 Excel：BOM_Board1_PCB1_2026-12-25.xlsx](../HW/BOM_Board1_PCB1_2026-12-25.xlsx)
+- [原理图 PDF：SCH_Schematic1_2026-12-23.pdf](HW/SCH_Schematic1_2026-12-23.pdf)
+- [元件清单 Excel：BOM_Board1_PCB1_2026-12-25.xlsx](HW/BOM_Board1_PCB1_2026-12-25.xlsx)
 
-原理图围绕 STM32F103RCT6 核心控制器组织，包含时钟、电源/充电、OLED 与人机输入、蜂鸣器、温度/电池采样、状态指示和调试/连接接口。PCB 使用红色板材和圣诞主题丝印；实物照片展示了 OLED、旋钮和电池的装配效果。
+原理图除了 STM32F103RCT6 主控，也把供电、交互和测量电路拆成了清晰的功能块：
 
-BOM 工作簿列有 34 项物料行，涵盖主控、充电与电源器件、USB-C、串口芯片、蜂鸣器、NTC、时钟晶体、阻容和连接器等。部分常见关键器件如下（数量及位号以 Excel 为准）：
+| 原理图功能块 | 关键连接与作用 |
+| --- | --- |
+| 电池、USB 与稳压 | USB-C 提供 VBUS；TP4056X 管理单节锂电池充电，充电状态接入 MCU；电池电压经电阻分压送到 ADC。RT9013-33 提供 3.3 V，TPS2069C 与 AO3401A 位于 USB/电池供电路径中。 |
+| 主控、时钟与调试 | STM32F103RCT6 周围有 8 MHz 与 32.768 kHz 晶体、复位/启动相关连接和去耦电容；另引出 SWDIO、SWCLK、NRST、BOOT，便于下载和调试。固件目前将 RTC 时钟源配置为内部 LSI。 |
+| 显示与扩展连接 | 原理图标出了显示相关信号和连接器；H3 引出 SPI 时钟、数据、片选及 GPIO，便于连接扩展外设。 |
+| 旋钮/按键与唤醒 | SW1 的 GPIO 输入带有上拉和 RC 滤波；HX 1210-C06 接到 WAKE_UP，用于摇动/唤醒检测。 |
+| 温度、电池检测与提示 | NTC 与电阻构成测温分压，经 ADC1_CH1 采样；电池分压送到 ADC1_CH9。TIM3_CH1 经 BC847 驱动 4 kHz 蜂鸣器，避免 MCU 直接驱动蜂鸣器负载。 |
+| USB 串口 | CH340N 将 USB D+/D− 转为 UART1，便于串口通信和调试。 |
+
+BOM 工作簿共 34 个物料行，下面只列出对理解硬件最有帮助的器件；阻容、连接器及安装件仍应按 BOM 和位号核对：
 
 | 器件 | BOM 中的型号/说明 | 用途 |
 | --- | --- | --- |
-| 主控 | STM32F103RCT6 | 固件运行与外设控制。 |
-| 充电管理 | TP4056X-42-ESOP8 | 单节锂电池充电管理。 |
-| 3.3 V 稳压 | RT9013-33GU5 | 为数字逻辑提供 3.3 V 电源。 |
-| USB 串口 | CH340N | USB 与串口通信转换。 |
-| 蜂鸣器 | 4 kHz SMD 蜂鸣器 | 按键音、闹钟和计时结束提示。 |
-| 温度传感器 | HNTC0603-103F3450FA | PCB 温度检测。 |
-| 时钟晶体 | 8 MHz、32.768 kHz | BOM 列出的时钟器件；注意当前固件配置使用内部 LSI 作为 RTC 时钟源。 |
+| 主控 | STM32F103RCT6 | 运行固件，连接显示、输入、采样及提示电路。 |
+| 充电与供电 | TP4056X-42-ESOP8、RT9013-33GU5、TPS2069CDBVT、AO3401A | 分别参与电池充电、3.3 V 稳压及 USB/电池供电路径。 |
+| USB 串口 | CH340N | USB 与 UART1 之间的转换。 |
+| 传感与提醒 | HNTC0603-103F3450FA、HX 1210-C06、4 kHz 蜂鸣器 | 温度采样、唤醒/摇动输入和声音提示。 |
+| 时钟器件 | 8 MHz、32.768 kHz 晶体 | 原理图中的主时钟与低速时钟器件；RTC 当前使用 LSI 的固件配置见上表。 |
 
-请以 BOM 工作簿和原理图确认采购型号、封装及连接。BOM 中未单独列出的 OLED 模块、电池或装配配件，制作前应另行核对。
+BOM 中还有多组 0603 电阻、电容，用于去耦、上拉、滤波和采样分压；连接器及安装件用于接电池、外设和固定 PCB。采购时以 BOM 的型号、封装、数量和位号为准；OLED 模块、电池等未明确列入 BOM 的装配件需另行确认。
 
 ## 实物与界面照片
 
-照片保存在 [`doc/Picture`](../doc/Picture/)；添加新照片后，可在下方追加 Markdown 图片引用。
+照片保存在 [`doc/Picture`](doc/Picture/)；添加新照片后，可在下方追加 Markdown 图片引用。
 
 | 照片 | 内容 |
 | --- | --- |
-| ![圣诞倒计时界面](../doc/Picture/photo_2026-12-25_00-39-35.jpg) | 圣诞倒计时 UI |
-| ![时钟首页](../doc/Picture/photo_2026-12-25_10-19-15.jpg) | 时钟首页与电池状态 |
-| ![手持设备正面](../doc/Picture/photo_2026-12-24_12-00-11.jpg) | PCB、旋钮与 OLED 模块 |
-| ![PCB 与电池](../doc/Picture/photo_2026-12-25_00-00-19.jpg) | PCB 装配与电池连接 |
+| ![圣诞倒计时界面](doc/Picture/photo_2026-12-25_00-39-35.jpg) | 圣诞倒计时 UI |
+| ![时钟首页](doc/Picture/photo_2026-12-25_10-19-15.jpg) | 时钟首页与电池状态 |
+| ![手持设备正面](doc/Picture/photo_2026-12-24_12-00-11.jpg) | PCB、旋钮与 OLED 模块 |
+| ![PCB 与电池](doc/Picture/photo_2026-12-25_00-00-19.jpg) | PCB 装配与电池连接 |
 
 ## 编译与烧录
 
-- 推荐使用 **Keil MDK-ARM 5.32** 打开 [`MDK-ARM/STM32RCT6_Prj.uvprojx`](MDK-ARM/STM32RCT6_Prj.uvprojx) 编译。
+- 推荐使用 **Keil MDK-ARM 5.32** 打开 [`STM32RCT6_Prj/MDK-ARM/STM32RCT6_Prj.uvprojx`](STM32RCT6_Prj/MDK-ARM/STM32RCT6_Prj.uvprojx) 编译。
 - 工程基于 **STM32F103RCT6**；烧录/调试接口和启动配置以工程选项与原理图为准。
-- [`STM32RCT6_Prj.ioc`](STM32RCT6_Prj.ioc) 是 STM32CubeMX 配置文件；如使用 CubeMX 重新生成代码，请保留工程中的用户代码和应用层文件。
+- [`STM32RCT6_Prj/STM32RCT6_Prj.ioc`](STM32RCT6_Prj/STM32RCT6_Prj.ioc) 是 STM32CubeMX 配置文件；如使用 CubeMX 重新生成代码，请保留工程中的用户代码和应用层文件。
 
 > 本项目是个人节日礼物与嵌入式学习作品。若要复刻，请先核对电池、充电和 USB 供电连接，再上电测试。

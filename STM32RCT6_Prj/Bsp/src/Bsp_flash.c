@@ -268,3 +268,4 @@ int Bsp_Flash_EraseSect(uint8_t block, uint32_t sect)
 
     return prv_ErasePages(addr, 1u);
 }
+

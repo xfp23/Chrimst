@@ -56,9 +56,6 @@ void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(OLED_CS_GPIO_Port, OLED_CS_Pin, GPIO_PIN_SET);
 
-  /*Configure GPIO pin Output Level */
-  HAL_GPIO_WritePin(GPIOB, OLED_DO_Pin|OLED_D1_Pin, GPIO_PIN_RESET);
-
   /*Configure GPIO pin : ENCODER_A_Pin */
   GPIO_InitStruct.Pin = ENCODER_A_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_IT_RISING;
@@ -96,13 +93,6 @@ void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_PULLUP;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(OLED_CS_GPIO_Port, &GPIO_InitStruct);
-
-  /*Configure GPIO pins : OLED_DO_Pin OLED_D1_Pin */
-  GPIO_InitStruct.Pin = OLED_DO_Pin|OLED_D1_Pin;
-  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
-  GPIO_InitStruct.Pull = GPIO_NOPULL;
-  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
-  HAL_GPIO_Init(GPIOB, &GPIO_InitStruct);
 
   /*Configure GPIO pin : ENCODER_B_Pin */
   GPIO_InitStruct.Pin = ENCODER_B_Pin;

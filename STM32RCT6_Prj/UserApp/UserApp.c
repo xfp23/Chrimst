@@ -59,6 +59,7 @@ void UserApp_Init(void)
     if (UI_Flash.vaild == 0xFF)
     {
         memset(&UI_Flash, 0, sizeof(UI_FlashParams));
+        UI_Flash.shake_snow_enabled = 1U;
         Bsp_Flash_WriteDflash(0, (const uint8_t *)&UI_Flash, sizeof(UI_FlashParams));
     }
     UserApp_RtcAlarmStatus = UserApp_SyncRtcAlarms();
@@ -68,15 +69,27 @@ void UserApp_Init(void)
 
 void UserApp_TimerHandler(void)
 {
+    uint32_t primask;
+
     UI_In.has_notification = UserApp.notice.is_notice;
     UI_In.notification_text = UserApp.notice.notice_text;
-    UI_In.weekday = UserApp.Rtc.week;
+    UI_In.weekday = (uint8_t)(UserApp.Rtc.week + 1U);
     UI_In.software_version = SOFTERWARE_VERSION;
     UI_In.hardware_version = HARDWARE_VERSION;
     UI_In.encoder_left = UserApp.event.enc_left;
     UI_In.encoder_right = UserApp.event.enc_right;
     UI_In.middle_key = (uint8_t)Microkey_GetKeyTouchSta(MgrKey_Encmid);
-    UI_In.vibration = UserApp.shock.en;
+    primask = __get_PRIMASK();
+    __disable_irq();
+    if (UserApp.shock.en != false)
+    {
+        UserApp.shock.en = false;
+        UI_In.vibration = 1U;
+    }
+    if (primask == 0U)
+    {
+        __enable_irq();
+    }
     UI_In.rtc_hour = UserApp.Rtc.hour;
     UI_In.rtc_minute = UserApp.Rtc.min;
     UI_In.rtc_second = UserApp.Rtc.sec;
@@ -109,11 +122,6 @@ void UserApp_TimerHandler(void)
     if (UserApp.event.enc_right != 0)
     {
         UserApp.event.enc_right = 0;
-    }
-
-    if (UserApp.shock.en == true)
-    {
-        UserApp.shock.en = false;
     }
 
     if (UI_Out.settings_changed)

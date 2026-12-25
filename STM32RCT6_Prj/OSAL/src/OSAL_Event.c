@@ -21,18 +21,18 @@ void OSAL_Event_Sleep(void *param)
 
     // 关闭底层的东西，然后进入休眠啥的
     Bsp_Adc_Stop(0);
-		Bsp_Pwm_Stop(0,1);
+    Bsp_Pwm_Stop(0, 1);
     OLED_Clear();
     OLED_DisPlay_Off();
 
     __HAL_RCC_PWR_CLK_ENABLE();
-    HAL_SuspendTick();                     // 否则 SysTick 1ms 就把它唤醒
-    __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_5);  // 清掉旧的挂起标志
+    HAL_SuspendTick();                    // 否则 SysTick 1ms 就把它唤醒
+    __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_5); // 清掉旧的挂起标志
 
     HAL_PWR_EnterSTOPMode(PWR_LOWPOWERREGULATOR_ON, PWR_STOPENTRY_WFI);
     // 唤醒后从这里继续
-    SystemClock_Config();                  // 恢复 HSE + PLL
-    HAL_ResumeTick(); 
+    SystemClock_Config(); // 恢复 HSE + PLL
+    HAL_ResumeTick();
 }
 
 void OSAL_Event_ChangeFlash(void *param)
@@ -46,9 +46,9 @@ void OSAL_Event_PowerOn(void *param)
 {
     (void)param;
     Bsp_Adc_Start(0);
-//    OLED_Init();
-//    OLED_ColorTurn(0);   // 0正常显示，1 反色显示
-//    OLED_DisplayTurn(0); // 0正常显示 1 屏幕翻转显示
+    //    OLED_Init();
+    //    OLED_ColorTurn(0);   // 0正常显示，1 反色显示
+    //    OLED_DisplayTurn(0); // 0正常显示 1 屏幕翻转显示
     OLED_DisPlay_On();
     MicroOS_ResumeTask(OSAL_TASK_MIDDLEWARE);
     MicroOS_ResumeTask(OSAL_TASK_RTC);

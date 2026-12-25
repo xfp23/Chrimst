@@ -44,7 +44,8 @@ extern int Bsp_Rtc_SetTime(uint8_t hour, uint8_t minute, uint8_t second);
 extern int Bsp_Rtc_GetDate(uint8_t *year, uint8_t *month, uint8_t *day, uint8_t *week);
 extern int Bsp_Rtc_GetTime(uint8_t *hour, uint8_t *minute, uint8_t *second);
 
-/* 多闹钟 (只有时分秒, 每天重复) */
+/* 多闹钟 (index 从 0 开始, 只有时分秒; repeat=0 单次, 非零每天重复).
+ * SetAlarm: -1 闹钟索引无效, -2 时间无效, -3 闹钟调度失败. */
 extern int Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second, uint8_t repeat);
 extern int  Bsp_Rtc_ClearAlarm(uint8_t index);
 extern void Bsp_Rtc_RegisterAlarmCb(Bsp_Rtc_AlarmCb_t cb);

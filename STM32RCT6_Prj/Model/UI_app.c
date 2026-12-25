@@ -98,13 +98,18 @@ typedef struct
     uint32_t last_ms;
 } TimerCtx;
 
+#define STOPWATCH_LAP_HISTORY 64U
+
 typedef struct
 {
     RunState state;
     uint32_t elapsed_ms;
     uint32_t last_ms;
-    uint32_t lap_ms[2]; /* [0]=上一次，[1]=最近一次（累计时间） */
+    uint32_t lap_ms[STOPWATCH_LAP_HISTORY];
+    uint16_t lap_number[STOPWATCH_LAP_HISTORY];
     uint16_t lap_count;
+    uint8_t lap_stored;
+    uint8_t lap_view;
 } StopwatchCtx;
 
 typedef struct
@@ -458,6 +463,18 @@ static void GoTo(Screen next)
     s_dirty = true;
 }
 
+static void RequestShutdown(void)
+{
+    UI_Out.power_command = UI_POWER_COMMAND_SHUTDOWN;
+    s_flashlight_on = false;
+    UI_Out.led_state = 0U;
+    s_shutdown = true;
+    s_awake = false;
+    s_screen = SCR_CLOCK;
+    s_dirty = false;
+    u8g2_SetPowerSave(s_display, 1U);
+}
+
 static void ResetAppState(uint32_t now)
 {
     s_screen = SCR_CLOCK;
@@ -498,9 +515,10 @@ static void ResetAppState(uint32_t now)
     s_sw.state = RUN_IDLE;
     s_sw.elapsed_ms = 0U;
     s_sw.last_ms = now;
-    s_sw.lap_ms[0] = 0U;
-    s_sw.lap_ms[1] = 0U;
     s_sw.lap_count = 0U;
+    s_sw.lap_stored = 0U;
+    s_sw.lap_view = 0U;
+    s_flashlight_on = false;
 
     s_ring = RING_NONE;
     s_ring_start = 0U;
@@ -758,6 +776,11 @@ static void OnClock(UI_Event e, uint32_t now)
         s_menu_sel = 0U;
         GoTo(SCR_MENU);
     }
+    else if (e == UI_EVENT_PRESS_LONG)
+    {
+        s_power_sel = 0U;
+        GoTo(SCR_POWER);
+    }
 }
 
 static void DrawMenu(const Frame *f)
@@ -860,12 +883,7 @@ static void OnPower(UI_Event e, uint32_t now)
     case UI_EVENT_PRESS_SHORT:
         if (s_power_sel == 0U)
         {
-            UI_Out.power_command = UI_POWER_COMMAND_SHUTDOWN;
-            s_shutdown = true;
-            s_awake = false;
-            s_screen = SCR_CLOCK;
-            s_dirty = false;
-            u8g2_SetPowerSave(s_display, 1U);
+            RequestShutdown();
         }
         else
         {
@@ -1090,14 +1108,18 @@ static void OnTimerRun(UI_Event e, uint32_t now)
 /* 秒表                                                                         */
 /* ========================================================================== */
 
-static void DrawLap(u8g2_t *u, int16_t y, uint16_t number, uint32_t ms)
+static void DrawLap(u8g2_t *u, int16_t y, uint16_t number, uint32_t ms, bool selected)
 {
-    char buf[20];
+    char buf[24];
     UI_Str s;
     uint32_t sec = ms / 1000UL;
     uint32_t hour = sec / 3600UL;
 
     UI_Str_Init(&s, buf, (uint8_t)sizeof(buf));
+    if (selected)
+    {
+        UI_Str_PutChar(&s, '>');
+    }
     UI_Str_PutChar(&s, 'L');
     UI_Str_PutUInt(&s, number, 1U);
     UI_Str_Put(&s, "  ");
@@ -1139,29 +1161,43 @@ static void DrawStopwatchTime(u8g2_t *u, uint32_t ms)
 static void DrawStopwatch(const Frame *f)
 {
     u8g2_t *u = f->u;
+    uint8_t first;
+    uint8_t i;
 
     UI_Gfx_Header(u, "\xE7\xA7\x92\xE8\xA1\xA8", f->pw.percent, f->pw.charging);
     DrawStopwatchTime(u, s_sw.elapsed_ms);
     u8g2_SetFont(u, u8g2_font_5x7_tf);
-    if (s_sw.lap_count >= 2U)
+    if (s_sw.state == RUN_PAUSED)
     {
-        DrawLap(u, 55, (uint16_t)(s_sw.lap_count - 1U), s_sw.lap_ms[0]);
-        DrawLap(u, 63, s_sw.lap_count, s_sw.lap_ms[1]);
+        first = (s_sw.lap_view > 0U) ? (uint8_t)(s_sw.lap_view - 1U) : 0U;
     }
-    else if (s_sw.lap_count == 1U)
+    else
     {
-        DrawLap(u, 55, 1U, s_sw.lap_ms[1]);
+        first = (s_sw.lap_stored > 2U) ? (uint8_t)(s_sw.lap_stored - 2U) : 0U;
+    }
+    for (i = 0U; (i < 2U) && ((uint8_t)(first + i) < s_sw.lap_stored); i++)
+    {
+        uint8_t index = (uint8_t)(first + i);
+        DrawLap(u, (int16_t)(55 + (int16_t)i * 8),
+                s_sw.lap_number[index], s_sw.lap_ms[index],
+                (s_sw.state == RUN_PAUSED) && (index == s_sw.lap_view));
     }
 }
 
 static void OnStopwatch(UI_Event e, uint32_t now)
 {
+    uint8_t i;
+
     switch (e)
     {
     case UI_EVENT_PRESS_SHORT:
         if (s_sw.state == RUN_RUNNING)
         {
             s_sw.state = RUN_PAUSED;
+            if (s_sw.lap_stored > 0U)
+            {
+                s_sw.lap_view = (uint8_t)(s_sw.lap_stored - 1U);
+            }
         }
         else
         {
@@ -1170,14 +1206,38 @@ static void OnStopwatch(UI_Event e, uint32_t now)
         }
         break;
     case UI_EVENT_LAP:
-        if (s_sw.elapsed_ms > 0U)
+        if ((s_sw.state == RUN_RUNNING) && (s_sw.elapsed_ms > 0U))
         {
-            s_sw.lap_ms[0] = s_sw.lap_ms[1];
-            s_sw.lap_ms[1] = s_sw.elapsed_ms;
             if (s_sw.lap_count < 0xFFFFU)
             {
                 s_sw.lap_count++;
             }
+            if (s_sw.lap_stored == STOPWATCH_LAP_HISTORY)
+            {
+                for (i = 0U; i < (STOPWATCH_LAP_HISTORY - 1U); i++)
+                {
+                    s_sw.lap_ms[i] = s_sw.lap_ms[i + 1U];
+                    s_sw.lap_number[i] = s_sw.lap_number[i + 1U];
+                }
+                s_sw.lap_stored--;
+            }
+            s_sw.lap_ms[s_sw.lap_stored] = s_sw.elapsed_ms;
+            s_sw.lap_number[s_sw.lap_stored] = s_sw.lap_count;
+            s_sw.lap_stored++;
+            s_sw.lap_view = (uint8_t)(s_sw.lap_stored - 1U);
+        }
+        break;
+    case UI_EVENT_ROTATE_CW:
+        if ((s_sw.state == RUN_PAUSED) &&
+            (s_sw.lap_view + 1U < s_sw.lap_stored))
+        {
+            s_sw.lap_view++;
+        }
+        break;
+    case UI_EVENT_ROTATE_CCW:
+        if ((s_sw.state == RUN_PAUSED) && (s_sw.lap_view > 0U))
+        {
+            s_sw.lap_view--;
         }
         break;
     case UI_EVENT_PRESS_LONG:
@@ -1187,8 +1247,8 @@ static void OnStopwatch(UI_Event e, uint32_t now)
             s_sw.elapsed_ms = 0U;
             s_sw.last_ms = now;
             s_sw.lap_count = 0U;
-            s_sw.lap_ms[0] = 0U;
-            s_sw.lap_ms[1] = 0U;
+            s_sw.lap_stored = 0U;
+            s_sw.lap_view = 0U;
         }
         else
         {
@@ -2114,9 +2174,9 @@ void UI_App_Init(u8g2_t *display)
     s_sw.state = RUN_IDLE;
     s_sw.elapsed_ms = 0U;
     s_sw.last_ms = 0U;
-    s_sw.lap_ms[0] = 0U;
-    s_sw.lap_ms[1] = 0U;
     s_sw.lap_count = 0U;
+    s_sw.lap_stored = 0U;
+    s_sw.lap_view = 0U;
     s_power_sel = 0U;
     s_flashlight_on = false;
     s_notification_active = false;
@@ -2135,6 +2195,8 @@ void UI_App_Init(u8g2_t *display)
 
 void UI_App_Exit(void)
 {
+    s_flashlight_on = false;
+    UI_Out.led_state = 0U;
     if (s_display != 0)
     {
         u8g2_SetPowerSave(s_display, 1U);
@@ -2217,15 +2279,31 @@ static UI_Event PollInput(void)
 
     if (s_screen == SCR_STOPWATCH)
     {
-        if (UI_In.encoder_right != 0U)
+        if (s_sw.state == RUN_PAUSED)
         {
-            UI_In.encoder_right = 0U;
-            return UI_EVENT_LAP;
+            if (UI_In.encoder_right != 0U)
+            {
+                UI_In.encoder_right = 0U;
+                return UI_EVENT_ROTATE_CW;
+            }
+            if (UI_In.encoder_left != 0U)
+            {
+                UI_In.encoder_left = 0U;
+                return UI_EVENT_ROTATE_CCW;
+            }
         }
-        if (UI_In.encoder_left != 0U)
+        else
         {
-            UI_In.encoder_left = 0U;
-            e = UI_EVENT_ROTATE_CCW; /* 作为操作重置超时，但秒表不计次 */
+            if (UI_In.encoder_right != 0U)
+            {
+                UI_In.encoder_right = 0U;
+                return UI_EVENT_LAP;
+            }
+            if (UI_In.encoder_left != 0U)
+            {
+                UI_In.encoder_left = 0U;
+                e = UI_EVENT_ROTATE_CCW; /* 作为操作重置超时，但秒表不计次 */
+            }
         }
     }
     else if (UI_In.encoder_left != 0U)
@@ -2283,13 +2361,24 @@ static void HandleEvent(UI_Event e, uint32_t now)
     s_dirty = true;
 }
 
-static void UpdateSubmenuTimeout(uint32_t now)
+static void UpdateIdleTimeout(uint32_t now)
 {
-    if (/*(s_screen != SCR_CLOCK) && (s_screen != SCR_MENU) && (s_screen != SCR_RING)*/s_screen == SCR_MENU &&
-        ((uint32_t)(now - s_last_activity) >= UI_SUBMENU_TIMEOUT_MS))
+    uint32_t timeout_ms = (uint32_t)UI_Flash.screen_off_seconds * 1000UL;
+
+    if (!s_awake || (s_ring != RING_NONE) || (timeout_ms == 0U) ||
+        ((uint32_t)(now - s_last_activity) < timeout_ms))
+    {
+        return;
+    }
+
+    if (s_screen != SCR_CLOCK)
     {
         GoTo(SCR_CLOCK);
+        s_last_activity = now;
+        return;
     }
+
+    RequestShutdown();
 }
 
 static void DrawSnow(u8g2_t *u, uint32_t now)
@@ -2321,12 +2410,31 @@ static void Render(uint32_t now)
     UI_DBG(5U);
     if ((uint32_t)(now - s_boot_start) < UI_BOOT_MS)
     {
+        char subtitle[32];
+        UI_Str subtitle_str;
+        const char *version = UI_In.software_version;
+        uint8_t i;
         const char *title = IsEnglish() ? "Snow Clock" : "\xE9\x9B\xAA\xE6\x99\xAF\xE6\x97\xB6\xE9\x92\x9F";
-        const char *subtitle = IsEnglish() ? "v0.1 Merry Christmas!" : "v0.1  " "\xE5\x9C\xA3\xE8\xAF\x9E\xE5\xBF\xAB\xE4\xB9\x90" "!";
+
+        UI_Str_Init(&subtitle_str, subtitle, (uint8_t)sizeof(subtitle));
+        if (version != 0)
+        {
+            for (i = 0U; (i < 8U) && (version[i] != '\0'); i++)
+            {
+                UI_Str_PutChar(&subtitle_str, version[i]);
+            }
+        }
+        else
+        {
+            UI_Str_PutChar(&subtitle_str, '-');
+        }
+        UI_Str_PutChar(&subtitle_str, ' ');
+        UI_Str_Put(&subtitle_str, "\xE5\x9C\xA3\xE8\xAF\x9E\xE5\xBF\xAB\xE4\xB9\x90" "!");
+
         u8g2_SetFont(s_display, u8g2_font_6x10_tf);
         u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, title)) / 2, 29, title);
         u8g2_SetFont(s_display, u8g2_font_5x7_tf);
-        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, subtitle)) / 2, 47, subtitle);
+        u8g2_DrawStr(s_display, ((int16_t)UI_SCREEN_W - (int16_t)u8g2_GetStrWidth(s_display, UI_Str_Get(&subtitle_str))) / 2, 47, UI_Str_Get(&subtitle_str));
     }
     else
     {
@@ -2365,12 +2473,20 @@ void UI_App_Task(void)
 
     if (!s_awake)
     {
-        if (e != UI_EVENT_PRESS_LONG)
+        if (UI_In.alarm_triggered != 0U)
+        {
+            WakeDisplay(now);
+            e = UI_EVENT_NONE;
+        }
+        else if (e != UI_EVENT_PRESS_LONG)
         {
             return;
         }
-        WakeDisplay(now);
-        e = UI_EVENT_NONE;
+        else
+        {
+            WakeDisplay(now);
+            e = UI_EVENT_NONE;
+        }
     }
 
     if (UI_In.alarm_triggered != 0U)
@@ -2379,6 +2495,14 @@ void UI_App_Task(void)
         s_ring_alarm_idx = (id >= 1U) ? (uint8_t)(id - 1U) : 0U;
         UI_In.alarm_triggered = 0U;
         UI_Out.alarm_id = id;
+        if ((id >= 1U) && (id <= UI_ALARM_COUNT) &&
+            (s_alarm[id - 1U].repeat == UI_REPEAT_ONCE))
+        {
+            s_alarm[id - 1U].enabled = 0U;
+            UI_Flash.alarms[id - 1U].enabled = 0U;
+            UI_Out.alarms_changed = 1U;
+            UI_Out.settings_changed = 1U;
+        }
         StartRing(RING_ALARM, now);
     }
     else if ((e != UI_EVENT_NONE) && ((uint32_t)(now - s_boot_start) >= UI_BOOT_MS))
@@ -2391,11 +2515,11 @@ void UI_App_Task(void)
     }
     UI_DBG(3U);
 
+    UpdateBackground(now);
     if ((uint32_t)(now - s_boot_start) >= UI_BOOT_MS)
     {
-        UpdateSubmenuTimeout(now);
+        UpdateIdleTimeout(now);
     }
-    UpdateBackground(now);
     UpdateLed(now);
     UI_DBG(4U);
 

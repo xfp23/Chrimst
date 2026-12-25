@@ -91,6 +91,7 @@ typedef struct
 } UserApp_Obj_t;
 
 extern UserApp_Obj_t UserApp;
+extern volatile int UserApp_RtcAlarmStatus;
 
 extern void UserApp_Init(void);
 

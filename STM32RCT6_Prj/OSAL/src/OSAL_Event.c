@@ -25,13 +25,18 @@ void OSAL_Event_Sleep(void *param)
     OLED_Clear();
     OLED_DisPlay_Off();
 
+    HAL_NVIC_EnableIRQ(EXTI3_IRQn);
+    HAL_NVIC_DisableIRQ(EXTI0_IRQn);
+
     __HAL_RCC_PWR_CLK_ENABLE();
     HAL_SuspendTick();                    // 否则 SysTick 1ms 就把它唤醒
-    __HAL_GPIO_EXTI_CLEAR_IT(GPIO_PIN_5); // 清掉旧的挂起标志
+    __HAL_GPIO_EXTI_CLEAR_IT(ENCODER_S_Pin); // 清掉旧的挂起标志
+    __HAL_GPIO_EXTI_CLEAR_IT(SHOCK_Pin); // 清掉旧的挂起标志
 
     HAL_PWR_EnterSTOPMode(PWR_LOWPOWERREGULATOR_ON, PWR_STOPENTRY_WFI);
     // 唤醒后从这里继续
     SystemClock_Config(); // 恢复 HSE + PLL
+//		__HAL_RCC_PWR_CLK_DISABLE();
     HAL_ResumeTick();
 }
 
@@ -49,6 +54,8 @@ void OSAL_Event_PowerOn(void *param)
     //    OLED_Init();
     //    OLED_ColorTurn(0);   // 0正常显示，1 反色显示
     //    OLED_DisplayTurn(0); // 0正常显示 1 屏幕翻转显示
+    HAL_NVIC_DisableIRQ(EXTI3_IRQn);
+    HAL_NVIC_EnableIRQ(EXTI0_IRQn);
     OLED_DisPlay_On();
     MicroOS_ResumeTask(OSAL_TASK_MIDDLEWARE);
     MicroOS_ResumeTask(OSAL_TASK_RTC);

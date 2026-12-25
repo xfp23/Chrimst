@@ -1,6 +1,49 @@
 #include "UserApp.h"
 
 UserApp_Obj_t UserApp = {0};
+volatile int UserApp_RtcAlarmStatus;
+
+enum
+{
+    USERAPP_ALARM_COUNT = 3
+};
+
+static void  UserApp_RtcAlarm_cb(uint8_t ins)
+{
+    if (ins < USERAPP_ALARM_COUNT)
+    {
+        UserApp.alarm.id = (uint8_t)(ins + 1U);
+        UserApp.alarm.is_trigger = true;
+    }
+}
+
+static int UserApp_ApplyRtcAlarm(uint8_t index)
+{
+    const UI_Alarm *alarm = &UI_Flash.alarms[index];
+
+    if (alarm->enabled == 0U)
+    {
+        return Bsp_Rtc_ClearAlarm(index);
+    }
+    return Bsp_Rtc_SetAlarm(index, alarm->hour, alarm->minute, alarm->second,
+                            (alarm->repeat == UI_REPEAT_ONCE) ? 0U : 1U);
+}
+
+static int UserApp_SyncRtcAlarms(void)
+{
+    uint8_t i;
+    int status = 0;
+
+    for (i = 0U; i < USERAPP_ALARM_COUNT; i++)
+    {
+        int alarm_status = UserApp_ApplyRtcAlarm(i);
+        if ((status == 0) && (alarm_status != 0))
+        {
+            status = alarm_status;
+        }
+    }
+    return status;
+}
 
 void UserApp_Init(void)
 {
@@ -9,6 +52,7 @@ void UserApp_Init(void)
     Bsp_Adc_Start(0);
     Bsp_Rtc_GetTime(&UserApp.Rtc.hour, &UserApp.Rtc.min, &UserApp.Rtc.sec);
     Bsp_Rtc_GetDate(&UserApp.Rtc.year, &UserApp.Rtc.mon, &UserApp.Rtc.day, &UserApp.Rtc.week);
+    Bsp_Rtc_RegisterAlarmCb(UserApp_RtcAlarm_cb);
 
     Bsp_Flash_ReadDflash(0, (uint8_t *)&UI_Flash, sizeof(UI_FlashParams));
 
@@ -17,6 +61,7 @@ void UserApp_Init(void)
         memset(&UI_Flash, 0, sizeof(UI_FlashParams));
         Bsp_Flash_WriteDflash(0, (const uint8_t *)&UI_Flash, sizeof(UI_FlashParams));
     }
+    UserApp_RtcAlarmStatus = UserApp_SyncRtcAlarms();
 
     UserApp_Termination();
 }
@@ -43,8 +88,17 @@ void UserApp_TimerHandler(void)
     UI_In.battery_voltage = UserApp.sensor.bat_vol.value;
     UI_In.battery_percent = UserApp.sensor.bat_percen;
     UI_In.ntc_temperature = UserApp.sensor.pcb_temp.value;
-    UI_In.alarm_triggered = UserApp.alarm.is_trigger;
-    UI_In.alarm_id = UserApp.alarm.id;
+    {
+        uint32_t primask = __get_PRIMASK();
+        __disable_irq();
+        UI_In.alarm_triggered = UserApp.alarm.is_trigger;
+        UI_In.alarm_id = UserApp.alarm.id;
+        UserApp.alarm.is_trigger = false;
+        if (primask == 0U)
+        {
+            __enable_irq();
+        }
+    }
 
     UI_App_Task();
 
@@ -65,11 +119,25 @@ void UserApp_TimerHandler(void)
     if (UI_Out.settings_changed)
     {
         MicroOS_TriggerEvent(OSAL_EVENT_FLASH);
+        UI_Out.settings_changed = 0U;
     }
 
-    if (UI_Out.alarms_changed && UI_Flash.alarms[UI_Out.alarm_id].enabled)
+    if (UI_Out.alarms_changed)
     {
-        Bsp_Rtc_SetAlarm(UI_Out.alarm_id, UI_Flash.alarms[UI_Out.alarm_id].hour, UI_Flash.alarms[UI_Out.alarm_id].minute, UI_Flash.alarms[UI_Out.alarm_id].second, UI_Flash.alarms[UI_Out.alarm_id].repeat);
+        if (UI_Out.alarm_id == 0U)
+        {
+            UserApp_RtcAlarmStatus = UserApp_SyncRtcAlarms();
+        }
+        else if (UI_Out.alarm_id <= USERAPP_ALARM_COUNT)
+        {
+            UserApp_RtcAlarmStatus = UserApp_ApplyRtcAlarm((uint8_t)(UI_Out.alarm_id - 1U));
+        }
+        else
+        {
+            UserApp_RtcAlarmStatus = -4;
+        }
+        UI_Out.alarms_changed = 0U;
+        UI_Out.alarm_id = 0U;
     }
 
     LIFE_LED_CTR(UI_Out.led_state);
@@ -109,6 +177,7 @@ void UserApp_TimerHandler(void)
     {
         MicroOS_TriggerEvent(OSAL_EVENT_POWERON);
     }
+
 }
 
 void UserApp_Termination(void)

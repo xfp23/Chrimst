@@ -26,7 +26,7 @@ void MgrKey_Init(void)
 {
 
     Microkey_Conf_t encm_conf = {
-        .deboun_tick = 50,
+        .deboun_tick = 5,
         .freq_hz = 1000,
         .hold_long_tick = 500,
         .hold_short_tick = 100,

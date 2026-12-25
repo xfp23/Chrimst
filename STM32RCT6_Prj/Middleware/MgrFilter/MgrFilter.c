@@ -13,6 +13,9 @@ void MgrFilter_Init(void)
     };
 
     MicroAVG_Init(&Mgr_BatVol, &avg_conf);
+		
+		avg_conf.depth = 20;
+		
 		MicroAVG_Init(&Mgr_PcbTemp, &avg_conf);
 }
 

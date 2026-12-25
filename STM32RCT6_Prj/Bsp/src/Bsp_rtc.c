@@ -117,18 +117,20 @@ static uint32_t prv_NowSec(void)
 {
     RTC_TimeTypeDef t;
     RTC_DateTypeDef d;
+
     (void)port_GetDateTime(&t, &d);
     return (uint32_t)t.Hours * 3600u + (uint32_t)t.Minutes * 60u + t.Seconds;
 }
 
 /* 把离现在最近的 M 个 (去重后) 软件闹钟装入硬件闹钟 */
-static void prv_Reschedule(void)
+static int prv_Reschedule(void)
 {
     uint32_t now = prv_NowSec();
     uint32_t pickSec[BSP_RTC_HW_ALARM_NUM];
     uint32_t pickDelta[BSP_RTC_HW_ALARM_NUM];
     uint8_t  cnt = 0u;
     uint8_t  i, j, k;
+    int      status = 0;
 
     for (i = 0u; i < BSP_RTC_ALARM_NUM; i++)
     {
@@ -176,7 +178,9 @@ static void prv_Reschedule(void)
                 }
                 else
                 {
+                    port_ClearHwAlarm(k);
                     s_hw[k].valid = 0u;
+                    status = -1;
                 }
             }
         }
@@ -186,6 +190,7 @@ static void prv_Reschedule(void)
             s_hw[k].valid = 0u;
         }
     }
+    return status;
 }
 
 /* 某个硬件闹钟触发 (中断上下文) */
@@ -212,7 +217,7 @@ static void prv_OnHwAlarm(uint8_t k)
         if (fire[i] && s_cb) s_cb(i);
     }
 
-    prv_Reschedule();
+    (void)prv_Reschedule();
 }
 
 /* ============================================================================
@@ -233,8 +238,8 @@ void Bsp_Rtc_Init(void)
 int Bsp_Rtc_SetDate(uint8_t year, uint8_t month, uint8_t day)
 {
     if (year > 99u || month < 1u || month > 12u || day < 1u || day > 31u) return -1;
-
-    return port_SetDate(year, month, day, prv_Week(2000u + year, month, day)) == 0 ? 0 : -2;
+    if (port_SetDate(year, month, day, prv_Week(2000u + year, month, day)) != 0) return -2;
+    return (prv_Reschedule() == 0) ? 0 : -3;
 }
 
 int Bsp_Rtc_SetTime(uint8_t hour, uint8_t minute, uint8_t second)
@@ -242,8 +247,7 @@ int Bsp_Rtc_SetTime(uint8_t hour, uint8_t minute, uint8_t second)
     if (hour > 23u || minute > 59u || second > 59u) return -1;
     if (port_SetTime(hour, minute, second) != 0) return -2;
 
-    prv_Reschedule();               /* 时间变了, 闹钟要重排 */
-    return 0;
+    return (prv_Reschedule() == 0) ? 0 : -3; /* 时间变了, 闹钟要重排 */
 }
 
 int Bsp_Rtc_GetTime(uint8_t *hour, uint8_t *minute, uint8_t *second)
@@ -279,8 +283,7 @@ int Bsp_Rtc_SetAlarm(uint8_t index, uint8_t hour, uint8_t minute, uint8_t second
     s_alarm[index].sec    = (uint32_t)hour * 3600u + (uint32_t)minute * 60u + second;
     s_alarm[index].repeat = (repeat != 0u) ? 1u : 0u;
     s_alarm[index].enable = 1u;
-    prv_Reschedule();
-    return 0;
+    return (prv_Reschedule() == 0) ? 0 : -3;
 }
 
 int Bsp_Rtc_ClearAlarm(uint8_t index)
@@ -288,8 +291,7 @@ int Bsp_Rtc_ClearAlarm(uint8_t index)
     if (index >= BSP_RTC_ALARM_NUM) return -1;
 
     s_alarm[index].enable = 0u;
-    prv_Reschedule();
-    return 0;
+    return (prv_Reschedule() == 0) ? 0 : -3;
 }
 
 void Bsp_Rtc_RegisterAlarmCb(Bsp_Rtc_AlarmCb_t cb)

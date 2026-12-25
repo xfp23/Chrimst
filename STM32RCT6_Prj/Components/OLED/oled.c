@@ -1,6 +1,6 @@
 #include "oled.h"
 #include "oledfont.h"  	 
-#include "spi.h"
+//#include "spi.h"
 
 u8 OLED_GRAM[144][8];
 
@@ -35,23 +35,23 @@ void OLED_DisplayTurn(u8 i)
 
 void OLED_WR_Byte(u8 dat,u8 cmd)
 {	
-	// u8 i;			  
+	 u8 i;			  
 	if(cmd)
 	  OLED_DC_Set();
 	else
 	  OLED_DC_Clr();
 	OLED_CS_Clr();
-	// for(i=0;i<8;i++)
-	// {
-	// 	OLED_SCLK_Clr();
-	// 	if(dat&0x80)
-	// 	   OLED_SDIN_Set();
-	// 	else 
-	// 	   OLED_SDIN_Clr();
-	// 	OLED_SCLK_Set();
-	// 	dat<<=1;   
-	// }
-	HAL_SPI_Transmit(&hspi1,&dat,1,10);				 		  
+	for(i=0;i<8;i++)
+	{
+		OLED_SCLK_Clr();
+		if(dat&0x80)
+		   OLED_SDIN_Set();
+		else 
+		   OLED_SDIN_Clr();
+		OLED_SCLK_Set();
+		dat<<=1;   
+	}
+	// HAL_SPI_Transmit(&hspi1,&dat,1,10);				 		  
 	OLED_CS_Set();
 	OLED_DC_Set();   	  
 }

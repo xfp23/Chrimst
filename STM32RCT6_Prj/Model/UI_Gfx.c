@@ -3,12 +3,12 @@
 #include "UI_Config.h"
 #include "UI_CjkFont.h"
 
-/* 雪花：三条主轴端点偏移，及每个端点两侧的小枝偏移（预先算好，避免 sinf/cosf） */
-typedef struct { int8_t dx, dy; int8_t branch[4][2]; } FlakeAxis;
+/* 雪花：三条主轴及正向端点的两条分枝，负向端点做中心对称。 */
+typedef struct { int8_t dx, dy; int8_t branch[2][2]; } FlakeAxis;
 static const FlakeAxis k_flake[3] = {
-    { 13,  0, {{-3,  3}, {-3, -3}, {-3,  3}, {-3, -3}} },
-    {  6, 11, {{-4, -1}, { 1, -4}, {-4, -1}, { 1, -4}} },
-    { -6, 11, {{-1, -4}, { 4, -1}, {-1, -4}, { 4, -1}} },
+    { 13,  0, {{-3,  3}, {-3, -3}} },
+    {  6, 11, {{-4, -1}, { 1, -4}} },
+    { -6, 11, {{-1, -4}, { 4, -1}} },
 };
 
 #define HEADER_H        12
@@ -63,7 +63,7 @@ static int16_t FindCjkGlyph(uint16_t codepoint)
 
 static uint8_t CjkGlyphSize(const u8g2_t *u)
 {
-    return (u->font_info.max_char_height <= 7) ? 10U : 12U;
+    return (u->font_info.max_char_height <= 10) ? 10U : 12U;
 }
 
 u8g2_uint_t UI_Gfx_DrawText(u8g2_t *u, int16_t x, int16_t baseline, const char *text)
@@ -266,11 +266,17 @@ static void DrawSnowflake(u8g2_t *u, int16_t x, int16_t y)
     for (i = 0U; i < 3U; i++) {
         const FlakeAxis *a = &k_flake[i];
         u8g2_DrawLine(u, cx - a->dx, cy - a->dy, cx + a->dx, cy + a->dy);
-        for (b = 0U; b < 4U; b++) {
-            int16_t side = (b < 2U) ? -1 : 1;
-            int16_t ex = cx + side * a->dx;
-            int16_t ey = cy + side * a->dy;
-            u8g2_DrawLine(u, ex, ey, ex + a->branch[b][0], ey + a->branch[b][1]);
+        {
+            int8_t side;
+            for (side = -1; side <= 1; side = (int8_t)(side + 2)) {
+                int16_t ex = cx + side * a->dx;
+                int16_t ey = cy + side * a->dy;
+                for (b = 0U; b < 2U; b++) {
+                    u8g2_DrawLine(u, ex, ey,
+                                  ex + side * a->branch[b][0],
+                                  ey + side * a->branch[b][1]);
+                }
+            }
         }
     }
 }
@@ -331,8 +337,18 @@ void UI_Gfx_MenuIcon(u8g2_t *u, uint8_t index, int16_t x, int16_t y)
 
 void UI_Gfx_Header(u8g2_t *u, const char *title, uint8_t battery_percent, bool charging)
 {
+    int16_t title_width;
+
     u8g2_SetFont(u, u8g2_font_5x7_tf);
-    UI_Gfx_DrawText(u, 2, 9, title);
+    title_width = UI_Gfx_GetTextWidth(u, title);
+    if (title_width > 94)
+    {
+        title_width = 94;
+    }
+    u8g2_DrawRBox(u, 0, 0, (u8g2_uint_t)(title_width + 6), 11, 2);
+    u8g2_SetDrawColor(u, 0);
+    UI_Gfx_DrawText(u, 3, 9, title);
+    u8g2_SetDrawColor(u, 1);
     UI_Gfx_Battery(u, 104, 0, battery_percent, charging);
     u8g2_DrawHLine(u, 0, HEADER_H - 1, UI_SCREEN_W);
 }
@@ -342,13 +358,14 @@ void UI_Gfx_List(u8g2_t *u, const char *const *items, uint8_t count, uint8_t top
     uint8_t i;
 
     u8g2_SetFont(u, u8g2_font_6x10_tf);
+    u8g2_SetDrawColor(u, 1);
     for (i = 0U; (i < LIST_ROWS) && ((uint8_t)(top + i) < count); i++) {
         int16_t y = (int16_t)(LIST_Y0 + (int16_t)i * LIST_ROW_H);
         if ((uint8_t)(top + i) == selected) {
-            u8g2_DrawBox(u, 0, y - 11, UI_SCREEN_W, 12);
+            u8g2_DrawRBox(u, 1, y - 10, UI_SCREEN_W - 8U, 11, 2);
             u8g2_SetDrawColor(u, 0);
         }
-        UI_Gfx_DrawText(u, 3, y, items[top + i]);
+        UI_Gfx_DrawText(u, 5, y, items[top + i]);
         u8g2_SetDrawColor(u, 1);
     }
     if (count > LIST_ROWS) {
@@ -360,9 +377,9 @@ void UI_Gfx_List(u8g2_t *u, const char *const *items, uint8_t count, uint8_t top
 void UI_Gfx_Banner(u8g2_t *u, const char *text, bool small_font)
 {
     u8g2_SetDrawColor(u, 1);
-    u8g2_DrawBox(u, 0, 54, UI_SCREEN_W, 10);
+    u8g2_DrawRBox(u, 1, 52, UI_SCREEN_W - 2U, 12, 2);
     u8g2_SetDrawColor(u, 0);
     u8g2_SetFont(u, small_font ? u8g2_font_4x6_tf : u8g2_font_5x7_tf);
-    UI_Gfx_DrawText(u, 2, 63, text);
+    UI_Gfx_DrawText(u, 4, 62, text);
     u8g2_SetDrawColor(u, 1);
 }
